@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Início | StockControl</title>
+    <link rel="icon" href="img/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <a href="index.html" class="logo">
+                <img src="img/logo.png" alt="Logo StockControl">
+            </a>
+
+            <nav class="menu">
+                <a href="index.html" class="ativo">Início</a>
+                <a href="produtos.html">Cadastros</a>
+                <a href="pedidos.html">Pedidos</a>
+                <a href="sobre.html">Suporte e Sobre</a>
+                <hr>
+                <a href="configuracoes.html">Configurações</a>
+                <a href="login.html">Sair</a>
+            </nav>
+
+            <p class="grupo">Equipe: Arthur V., Felipe E., Vinicius L., Vitor</p>
+        </aside>
+
+        <div class="coluna-direita">
+            <header class="topo">
+                <button type="button" class="btn-menu" id="btnMenu">&#9776;</button>
+                <div class="perfil">
+                    <div class="avatar" id="perfilInicial">V</div>
+                    <div>
+                        <strong id="perfilNome">Vinicius</strong><br>
+                        <small id="perfilCargo">Gerente</small>
+                    </div>
+                </div>
+            </header>
+
+            <main class="conteudo">
+                <h1 class="titulo-grande" id="tituloBoasVindas">Bem-vindo!</h1>
+
+                <form class="pesquisa" action="produtos.html" method="get">
+                    <input type="search" name="q" placeholder="Pesquisar produto ou SKU...">
+                </form>
+
+                <section class="cards">
+                    <article class="card-info">
+                        <div class="card-icone">UN</div>
+                        <div>
+                            <p class="card-titulo">Produtos em estoque</p>
+                            <p class="card-numero" id="painelTotalUnidades">0</p>
+                            <p class="card-sub">Total de unidades disponíveis</p>
+                            <span class="selo selo-azul" id="painelTotalCadastros">0 produtos cadastrados</span>
+                        </div>
+                    </article>
+
+                    <a class="card-info alerta" href="produtos.html?filtro=baixo">
+                        <div class="card-icone">!</div>
+                        <div>
+                            <p class="card-titulo">Itens com baixo estoque</p>
+                            <p class="card-numero" id="painelBaixoEstoque">0</p>
+                            <p class="card-sub">Precisam de reposição</p>
+                            <span class="selo selo-laranja">estoque &le; mínimo</span>
+                        </div>
+                    </a>
+                </section>
+
+                <section>
+                    <h2 class="subtitulo-secao">Últimas movimentações</h2>
+                    <div class="tabela-box">
+                        <table class="tabela">
+                            <thead>
+                                <tr>
+                                    <th>Data/Hora</th>
+                                    <th>Tipo</th>
+                                    <th>Produto</th>
+                                    <th>Quantidade</th>
+                                    <th>Usuário</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpoMovimentacoes"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="rodape">
+                <p>StockControl - Controle de Estoque | Turma TIIN 2026/1 N1</p>
+            </footer>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suporte e Sobre | StockControl</title>
+    <link rel="icon" href="img/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <a href="index.html" class="logo">
+                <img src="img/logo.png" alt="Logo StockControl">
+            </a>
+
+            <nav class="menu">
+                <a href="index.html">Início</a>
+                <a href="produtos.html">Cadastros</a>
+                <a href="pedidos.html">Pedidos</a>
+                <a href="sobre.html" class="ativo">Suporte e Sobre</a>
+                <hr>
+                <a href="configuracoes.html">Configurações</a>
+                <a href="login.html">Sair</a>
+            </nav>
+
+            <p class="grupo">Equipe: Arthur V., Felipe E., Vinicius L., Vitor</p>
+        </aside>
+
+        <div class="coluna-direita">
+            <header class="topo">
+                <button type="button" class="btn-menu" id="btnMenu">&#9776;</button>
+                <div class="perfil">
+                    <div class="avatar" id="perfilInicial">V</div>
+                    <div>
+                        <strong id="perfilNome">Vinicius</strong><br>
+                        <small id="perfilCargo">Gerente</small>
+                    </div>
+                </div>
+            </header>
+
+            <main class="conteudo">
+                <h1 class="titulo-pagina">Suporte e Sobre o Projeto</h1>
+
+                <section class="painel">
+                    <h2>Sobre o StockControl</h2>
+                    <p>
+                        Sistema web simples para controle de estoque, localização de mercadorias,
+                        alerta de estoque baixo e separação de pedidos.
+                    </p>
+                    <p>
+                        Desenvolvido com HTML, CSS e JavaScript puro usando LocalStorage.
+                    </p>
+                </section>
+
+                <section class="painel faq">
+                    <h2>Dúvidas rápidas</h2>
+                    <details>
+                        <summary>Como cadastro um produto?</summary>
+                        <p>Acesse <strong>Cadastros &rarr; + Novo Produto</strong>, preencha os campos e clique em Salvar.</p>
+                    </details>
+                    <details>
+                        <summary>Como separo um pedido?</summary>
+                        <p>Em <strong>Pedidos</strong>, clique em <strong>Separar</strong> para descontar o item do estoque.</p>
+                    </details>
+                </section>
+
+                <section class="painel">
+                    <h2>Falar com o suporte</h2>
+                    <div id="avisoSuporte" class="alerta-msg oculto"></div>
+
+                    <form id="formSuporte">
+                        <div class="linha-campos">
+                            <div class="campo">
+                                <label for="supNome">Seu nome</label>
+                                <input type="text" id="supNome" placeholder="Digite seu nome" required>
+                            </div>
+                            <div class="campo">
+                                <label for="supEmail">Seu e-mail</label>
+                                <input type="email" id="supEmail" placeholder="voce@exemplo.com" required>
+                            </div>
+                        </div>
+                        <div class="campo" style="margin-bottom: 12px;">
+                            <label for="supMensagem">Mensagem</label>
+                            <textarea id="supMensagem" rows="3" placeholder="Escreva sua dúvida..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-azul">Enviar mensagem</button>
+                    </form>
+                </section>
+
+                <section class="painel">
+                    <h2>Equipe — SENAI (TIIN 2026/1 N1)</h2>
+                    <ul class="lista-equipe">
+                        <li><strong>Arthur V.</strong><br><small>Desenvolvimento e Protótipo</small></li>
+                        <li><strong>Felipe E.</strong><br><small>Desenvolvimento e Protótipo</small></li>
+                        <li><strong>Vinicius L.</strong><br><small>Front-End e Repositório</small></li>
+                        <li><strong>Vitor</strong><br><small>Desenvolvimento e Testes</small></li>
+                    </ul>
+                </section>
+            </main>
+
+            <footer class="rodape">
+                <p>StockControl - Controle de Estoque | Turma TIIN 2026/1 N1</p>
+            </footer>
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
