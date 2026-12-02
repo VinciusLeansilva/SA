@@ -3,18 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Entrar | StockControl</title>
+    <title>Login | StockControl</title>
     <link rel="icon" href="img/icon-192.png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <main class="pagina-login">
         <form class="card-login" id="formLogin">
-            <img src="img/logo.png" alt="Logo StockControl" class="logo-login">
+            <img src="img/logo.png" alt="StockControl" class="logo-login">
             <hr>
-
-            <h1 class="subtitulo-secao">Acessar o sistema</h1>
-
+            <h1 class="subtitulo-secao" style="text-align: center;">Acessar o sistema</h1>
             <div id="erroLogin" class="alerta-msg alerta-erro oculto"></div>
 
             <div class="campo" style="margin-bottom: 12px;">
@@ -35,18 +33,19 @@
                     <input type="checkbox" id="lembrarEmail">
                     Lembrar e-mail
                 </label>
-                <a href="sobre.html">Ajuda</a>
             </div>
 
             <button type="submit" class="btn btn-azul btn-largo">Entrar</button>
 
             <div class="dica-contas">
-                <strong>Contas de teste (senha: 123456):</strong><br>
-                gerente@gmail.com &bull; estoquista@gmail.com
+                <span>Acesso rápido (senha: 123456):</span>
+                <div class="acoes-item" style="margin-top: 8px;">
+                    <button type="button" class="btn btn-cinza btn-pequeno" data-fill="gerente@gmail.com">Gerente</button>
+                    <button type="button" class="btn btn-cinza btn-pequeno" data-fill="usuario@gmail.com">Usuário</button>
+                </div>
             </div>
         </form>
     </main>
-
     <script src="utils.js"></script>
     <script src="script.js"></script>
 </body>
