@@ -2137,6 +2137,27 @@
 
         // Sub-tela Dados da Nota (Páginas 11 a 17)
         $("#btnBackFromNota").addEventListener("click", renderSeparacao);
+        $("#btnPrintRomaneio").addEventListener("click", () => {
+            const order = state.orders.find((o) => o.id === selectedOrderId);
+            if (!order) return;
+            const rowsHtml = order.items
+                .map(
+                    (it) =>
+                        "<tr><td>" + escapeHtml(it.sku) + "</td><td>" + escapeHtml(it.produto) + "</td><td>" + Number(it.quantidade) + " Un</td><td>" + (it.conferido ? "Sim" : "Pendente") + "</td></tr>"
+                )
+                .join("");
+            $("#printSheetArea").innerHTML =
+                '<div class="print-doc-box">' +
+                    '<div class="print-doc-header">' +
+                        "<div><h1>StockControl — Romaneio de Separação</h1><p>Destinatário: " + escapeHtml(order.destinatario) + "</p></div>" +
+                        "<div><strong>Nota #" + escapeHtml(order.numeroNota) + "</strong><p>Emissão: " + escapeHtml(order.dataEmissao) + "</p></div>" +
+                    "</div>" +
+                    "<p><strong>Pedido:</strong> " + escapeHtml(order.numeroPedido) + " &bull; <strong>Transportadora:</strong> " + escapeHtml(order.transportadora) + " &bull; <strong>Volumes:</strong> " + Number(order.volumes || 1) + "</p>" +
+                    '<table class="print-doc-table"><thead><tr><th>SKU</th><th>Produto</th><th>Qtd.</th><th>Conferido</th></tr></thead><tbody>' + rowsHtml + "</tbody></table>" +
+                    '<div style="margin-top:18px;">' + generateBarcodeSvg(order.numeroNota + order.numeroPedido) + "</div>" +
+                "</div>";
+            window.print();
+        });
         $("#notaScanInput").addEventListener("keydown", (e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
