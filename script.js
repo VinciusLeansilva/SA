@@ -1,2655 +1,1718 @@
-/**
- * StockControl — Controle Inteligente de Estoque
- * Arquitetura Front-end Vanilla ES6+ com Estado Reativo Simples e Persistência em localStorage
- */
-(() => {
-    "use strict";
+const CHAVE_STORAGE = "stockcontrol_dados_v2";
 
-    const STORAGE_KEY = "stockcontrol_spa_v1";
-    const REMEMBER_KEY = "stockcontrol_remember_email";
+const dadosPadrao = {
+  tema: "escuro",
+  usuarioLogado: null,
+  totalEstoqueBase: 1248,
+  itensBaixoEstoque: 23,
 
-    /* ======================================================================
-       1. DADOS INICIAIS REALISTAS (Extraídos fielmente do PDF - Páginas 3 a 25)
-       ====================================================================== */
-    const createInitialState = () => ({
-        theme: "dark",
-        baseStockOffset: 1137, // Soma com os 111 itens dos produtos iniciais = 1.248 (Página 3)
-        baseLowStockCount: 23, // Página 3: 23 itens com baixo estoque
-        currentUser: null,
-        users: [
-            { id: "u1", nome: "Felipe", email: "Estoquista@gmail.com", telefone: "(47) 99110-1001", cargo: "Estoquista", senha: "123456" },
-            { id: "u2", nome: "Vitor", email: "Assistente@gmail.com", telefone: "(47) 99110-1002", cargo: "Assistente", senha: "123456" },
-            { id: "u3", nome: "Gustavo", email: "Gerente@gmail.com", telefone: "(47) 99110-1003", cargo: "Gerente", senha: "123456" },
-            { id: "u4", nome: "João", email: "Supervisor@gmail.com", telefone: "(47) 99110-1004", cargo: "Supervisor", senha: "123456" },
-            { id: "u5", nome: "Maria", email: "Vendedor@gmail.com", telefone: "(47) 99110-1005", cargo: "Vendedor", senha: "123456" }
-        ],
-        activities: [
-            { id: "a1", nome: "Felipe", cargo: "Estoquista", logou: "14:23" },
-            { id: "a2", nome: "Vitor", cargo: "Assistente", logou: "12:45" },
-            { id: "a3", nome: "Gustavo", cargo: "Gerente", logou: "10:20" },
-            { id: "a4", nome: "João", cargo: "Supervisor", logou: "09:06" },
-            { id: "a5", nome: "Maria", cargo: "Vendedor", logou: "08:06" }
-        ],
-        categories: [
-            { id: "c1", nome: "Dispositivos e Wearables" },
-            { id: "c2", nome: "Periféricos e Acessórios" },
-            { id: "c3", nome: "Componentes e Peças" },
-            { id: "c4", nome: "Casa Inteligente" },
-            { id: "c5", nome: "Serviços especializados" }
-        ],
-        movements: [
-            { id: "m1", dataHora: "20/05/2024 10:45", tipo: "entrada", produto: "Teclado Mecânico RGB", quantidade: 50, usuario: "Administrador" },
-            { id: "m2", dataHora: "20/05/2024 09:30", tipo: "saida", produto: "Mouse Gamer Pro", quantidade: 15, usuario: "Administrador" },
-            { id: "m3", dataHora: "20/05/2024 08:15", tipo: "entrada", produto: "Monitor 24\" Full HD", quantidade: 20, usuario: "João Silva" },
-            { id: "m4", dataHora: "19/05/2024 16:50", tipo: "saida", produto: "Headset Bluetooth", quantidade: 10, usuario: "Maria Souza" },
-            { id: "m5", dataHora: "19/05/2024 14:20", tipo: "entrada", produto: "Cadeira Escritório Premium", quantidade: 5, usuario: "Administrador" }
-        ],
-        products: [
-            {
-                id: "p1",
-                status: "feito",
-                nome: "Tampa Móvel de Vidro da Lavadora Brastemp",
-                nomeCurto: "Tampa Móvel Brastemp",
-                sku: "W11225557",
-                preco: 287.99,
-                estoque: 36,
-                promoDia: "Dia",
-                promoPreco: "Preço",
-                codBarras: "7891129255571",
-                codBarrasAlt: "7891129548480",
-                fornecedor: "Whirlpool S.A.",
-                plataforma: "Mercado Livre",
-                localEstoque: "Matriz - A 21 Caixa 5/ Filial C22",
-                imagemUrl: "img/logo.png",
-                breveDescricao: "Esta tampa é do tipo móvel superior, com acabamento seguro, indicada para a reposição e manutenção de lavadoras residenciais",
-                descricaoCompleta: [
-                    "Marca: Brastemp / Whirlpool",
-                    "Código: W11225557 (Substituído por W11393157)",
-                    "Tipo: Tampa móvel superior",
-                    "Material: Vidro temperado e acabamento plástico",
-                    "Capacidade: 12kg / 13kg / 14kg",
-                    "Cor: Borda cinza-escuro e vidro transparente",
-                    "Conexão: Dispositivo de segurança mecânico para interrupção de ciclo",
-                    "Modelos compatíveis:",
-                    "BWK12A, BWK12ABANA, BWK12ABBNA,",
-                    "BWK13A, BWK13AB,",
-                    "BWK14A, BWK14ABANA, BWK14ABBNA [1, 2, 3, 4, 5, 6, 7, 8]"
-                ].join("\n")
-            },
-            {
-                id: "p2",
-                status: "feito",
-                nome: "Filtro Secadora Brastemp Original",
-                nomeCurto: "Filtro Secadora Brastemp",
-                sku: "326043145",
-                preco: 64.90,
-                estoque: 18,
-                promoDia: "Semanal",
-                promoPreco: "R$59,90",
-                codBarras: "7891129043145",
-                codBarrasAlt: "",
-                fornecedor: "Whirlpool S.A.",
-                plataforma: "Mercado Livre",
-                localEstoque: "Matriz - B 04 Caixa 2/ Filial A10",
-                imagemUrl: "img/logo.png",
-                breveDescricao: "Filtro retentor de fiapos original para secadoras de roupas residenciais Brastemp.",
-                descricaoCompleta: [
-                    "Marca: Brastemp / Whirlpool",
-                    "Código: 326043145",
-                    "Tipo: Filtro coletor de fiapos",
-                    "Material: Malha de nylon de alta resistência e estrutura ABS",
-                    "Modelos compatíveis: BSI24A, BSI24B, BSR24B"
-                ].join("\n")
-            },
-            {
-                id: "p3",
-                status: "feito",
-                nome: "Válvula Dupla de Entrada Lavadora Brastemp",
-                nomeCurto: "Válvula Lavadora Brastemp",
-                sku: "W11245250",
-                preco: 49.99,
-                estoque: 42,
-                promoDia: "Dia",
-                promoPreco: "R$44,90",
-                codBarras: "7891129245250",
-                codBarrasAlt: "",
-                fornecedor: "Whirlpool S.A.",
-                plataforma: "Mercado Livre",
-                localEstoque: "Matriz - C 12 Caixa 8/ Filial B05",
-                imagemUrl: "img/logo.png",
-                breveDescricao: "Válvula solenóide dupla para controle preciso do fluxo de entrada de água na lavadora.",
-                descricaoCompleta: [
-                    "Marca: Brastemp / Consul",
-                    "Código: W11245250",
-                    "Tensão: 127V / 220V conforme lote",
-                    "Vias: 2 vias rosqueáveis padrão 3/4"
-                ].join("\n")
-            },
-            {
-                id: "p4",
-                status: "feito",
-                nome: "Tampa Móvel Lavadora Brastemp Bwg11",
-                nomeCurto: "Tampa Brastemp Bwg11",
-                sku: "W10512610",
-                preco: 239.90,
-                estoque: 15,
-                promoDia: "Dia",
-                promoPreco: "Preço",
-                codBarras: "7891129051261",
-                codBarrasAlt: "",
-                fornecedor: "Whirlpool S.A.",
-                plataforma: "Mercado Livre",
-                localEstoque: "Matriz - A 22 Caixa 1/ Filial C24",
-                imagemUrl: "img/logo.png",
-                breveDescricao: "Tampa móvel completa com vidro temperado para lavadoras linha Ative 11kg.",
-                descricaoCompleta: [
-                    "Marca: Brastemp",
-                    "Código: W10512610",
-                    "Material: Vidro temperado com puxador ergonômico",
-                    "Compatibilidade: BWG11AB, BWG11AR, BWH11AB"
-                ].join("\n")
-            },
-            {
-                id: "p5",
-                status: "rascunho",
-                nome: "Placa Interface Lavadora Brastemp Bwk12 (Rascunho)",
-                nomeCurto: "Placa Interface Bwk12",
-                sku: "W11302410",
-                preco: 179.90,
-                estoque: 8,
-                promoDia: "Dia",
-                promoPreco: "Preço",
-                codBarras: "7891129302410",
-                codBarrasAlt: "",
-                fornecedor: "Whirlpool S.A.",
-                plataforma: "Mercado Livre",
-                localEstoque: "Matriz - D 03 Caixa 4",
-                imagemUrl: "img/logo.png",
-                breveDescricao: "Cadastro técnico em revisão aguardando conferência de lote.",
-                descricaoCompleta: "Marca: Brastemp\nCódigo: W11302410\nStatus: Em validação fiscal"
-            }
-        ],
-        orders: [
-            {
-                id: "o1",
-                numeroPedido: "1385",
-                numeroNota: "1351",
-                destinatario: "Havan.SA",
-                clienteCurto: "Havan",
-                codigoInterno: "I0159",
-                categoriaItem: "Máquina de lavar",
-                localizacaoCurta: "A-01",
-                dataEntrada: "25/05/2026",
-                dataPedido: "29/05/2026",
-                dataEmissao: "09/06/2026",
-                transportadora: "Correio",
-                status: "aguardando", // aguardando | separado | pronto
-                volumes: 1,
-                items: [
-                    {
-                        id: "oi1",
-                        produto: "Tampa Móvel de Vidro da Lavadora Brastemp",
-                        produtoCurto: "Tampa de",
-                        sku: "W11225557",
-                        quantidade: 10,
-                        estoqueCliente: 15,
-                        transportadora: "Correio"
-                    }
-                ]
-            }
-        ],
-        tickets: [
-            {
-                id: "t1",
-                setor: "Separação / Endereçamento",
-                mensagem: "Conferência periódica concluída no corredor Matriz A-21.",
-                autor: "Felipe (Estoquista)",
-                horario: "14:30"
-            }
-        ]
+  produtos: [
+    {
+      id: 1,
+      nome: "Tampa Móvel de Vidro da Lavadora Lumina",
+      sku: "W11225557",
+      preco: 287.99,
+      estoque: 36,
+      promocao: "Dia Preço",
+      codBarras: "7891129255571",
+      fornecedor: "EletroSul Indústria S.A.",
+      plataforma: "Loja Virtual Central",
+      categoria: "Componentes e Peças",
+      local: "Matriz - A 21 Caixa 5 / Filial C22",
+      breveDescricao: "Esta tampa é do tipo móvel superior, com acabamento seguro, indicada para a reposição e manutenção de lavadoras residenciais",
+      descricaoCompleta: "- Marca: Lumina / EletroSul\n- Código: W11225557 (Substituído por W11393157)\n- Tipo: Tampa móvel superior\n- Material: Vidro temperado e acabamento plástico\n- Capacidade: 12kg / 13kg / 14kg\n- Cor: Borda cinza-escuro e vidro transparente\n- Conexão: Dispositivo de segurança mecânico para interrupção de ciclo",
+      imagem: "https://placehold.co/220x220/e6e6e6/333333?text=Tampa+Movel"
+    },
+    {
+      id: 2,
+      nome: "Filtro Secadora Lumina",
+      sku: "326043145",
+      preco: 64.90,
+      estoque: 18,
+      promocao: "Padrão",
+      codBarras: "7891129326043",
+      fornecedor: "EletroSul Indústria S.A.",
+      plataforma: "Loja Virtual Central",
+      categoria: "Componentes e Peças",
+      local: "Matriz - B 04 Caixa 2",
+      breveDescricao: "Filtro coletor de fiapos original para secadoras de roupas.",
+      descricaoCompleta: "- Marca: Lumina\n- Código: 326043145\n- Material: Tela sintética resistente",
+      imagem: "https://placehold.co/220x220/e6e6e6/333333?text=Filtro+Secadora"
+    },
+    {
+      id: 3,
+      nome: "Válvula Lavadora Lumina",
+      sku: "W11245250",
+      preco: 49.99,
+      estoque: 42,
+      promocao: "Padrão",
+      codBarras: "7891129112452",
+      fornecedor: "EletroSul Indústria S.A.",
+      plataforma: "Portal Vendas Online",
+      categoria: "Componentes e Peças",
+      local: "Matriz - A 12 Caixa 9",
+      breveDescricao: "Válvula solenóide dupla de entrada de água 127V/220V.",
+      descricaoCompleta: "- Marca: Lumina\n- Código: W11245250\n- Aplicação: Lavadoras automáticas",
+      imagem: "https://placehold.co/220x220/e6e6e6/333333?text=Valvula+Lavadora"
+    },
+    {
+      id: 4,
+      nome: "Tampa Lumina Modelo L11",
+      sku: "W10512610",
+      preco: 239.90,
+      estoque: 9,
+      promocao: "Queima Estoque",
+      codBarras: "7891129105126",
+      fornecedor: "EletroSul Indústria S.A.",
+      plataforma: "Loja Virtual Central",
+      categoria: "Componentes e Peças",
+      local: "Filial C22 - Corredor 3",
+      breveDescricao: "Tampa superior articulada com vidro temperado para modelo L11.",
+      descricaoCompleta: "- Marca: Lumina\n- Código: W10512610\n- Capacidade: 11kg",
+      imagem: "https://placehold.co/220x220/e6e6e6/333333?text=Tampa+L11"
+    }
+  ],
+
+  movimentacoes: [
+    { dataHora: "20/05/2024 10:45", tipo: "Entrada", produto: "Teclado Mecânico RGB", quantidade: "+50 un.", usuario: "Administrador" },
+    { dataHora: "20/05/2024 09:30", tipo: "Saída", produto: "Mouse Gamer Pro", quantidade: "-15 un.", usuario: "Administrador" },
+    { dataHora: "20/05/2024 08:15", tipo: "Entrada", produto: "Monitor 24\" Full HD", quantidade: "+20 un.", usuario: "João Silva" },
+    { dataHora: "19/05/2024 16:50", tipo: "Saída", produto: "Headset Bluetooth", quantidade: "-10 un.", usuario: "Maria Souza" },
+    { dataHora: "19/05/2024 14:20", tipo: "Entrada", produto: "Cadeira Escritório Premium", quantidade: "+5 un.", usuario: "Administrador" }
+  ],
+
+  pedidos: [
+    {
+      id: 1,
+      numeroPedido: "1385",
+      numeroNota: "1351",
+      cliente: "Comercial Aurora S.A.",
+      codigoInterno: "10159",
+      categoria: "Tampa de Máquina de lavar",
+      quantidade: 15,
+      localizacao: "A-01",
+      entrada: "25/05/2026",
+      dataPedido: "29/05/2026",
+      dataEmissao: "09/06/2026",
+      transportadora: "Transportadora Rápida",
+      volumes: 1,
+      statusSep: "Em separação",
+      statusAtivo: "Ativo",
+      itensNota: [
+        { produto: "Tampa Móvel de Vidro da Lavadora Lumina", sku: "W11225557", quantidade: 10, transportadora: "Transportadora Rápida" }
+      ]
+    }
+  ],
+
+  usuarios: [
+    { id: 1, nome: "Felipe", email: "Estoquista@gmail.com", telefone: "(11) 98888-1111", cargo: "Estoquista", senha: "123" },
+    { id: 2, nome: "Vitor", email: "Assistente@gmail.com", telefone: "(11) 98888-2222", cargo: "Assistente", senha: "123" },
+    { id: 3, nome: "Gustavo", email: "Gerente@gmail.com", telefone: "(11) 98888-3333", cargo: "Gerente", senha: "123" },
+    { id: 4, nome: "João", email: "Supervisor@gmail.com", telefone: "(11) 98888-4444", cargo: "Supervisor", senha: "123" },
+    { id: 5, nome: "Maria", email: "Vendedor@gmail.com", telefone: "(11) 98888-5555", cargo: "Vendedor", senha: "123" }
+  ],
+
+  historicoAtividades: [
+    { nome: "Felipe", cargo: "Estoquista", logou: "14:23" },
+    { nome: "Vitor", cargo: "Assistente", logou: "12:45" },
+    { nome: "Gustavo", cargo: "Gerente", logou: "10:20" },
+    { nome: "João", cargo: "Supervisor", logou: "09:06" },
+    { nome: "Maria", cargo: "Vendedor", logou: "08:06" }
+  ],
+
+  categorias: [
+    "Dispositivos e Wearables",
+    "Periféricos e Acessórios",
+    "Componentes e Peças",
+    "Casa Inteligente",
+    "Serviços especializados"
+  ],
+
+  chamadosSuporte: [
+    { protocolo: "SUP-1024", assunto: "Dúvida sobre etiqueta de expedição", status: "Respondido", data: "08/06/2026" }
+  ]
+};
+
+let banco = carregarBanco();
+let telaAtual = "dashboard";
+let subTelaCadastros = "novo-produto";
+let produtoEmEdicaoId = null;
+let imagemProdutoTemp = "";
+let pedidoSelecionadoId = 1;
+let usuarioSelecionadoId = null;
+
+function carregarBanco() {
+  try {
+    const salvo = localStorage.getItem(CHAVE_STORAGE);
+    if (salvo) {
+      return JSON.parse(salvo);
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(dadosPadrao));
+}
+
+function salvarBanco() {
+  try {
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(banco));
+  } catch (e) {}
+}
+
+function mostrarAviso(texto) {
+  const el = document.getElementById("aviso-sistema");
+  el.textContent = texto;
+  el.classList.remove("oculto");
+  clearTimeout(window.tempoAviso);
+  window.tempoAviso = setTimeout(() => {
+    el.classList.add("oculto");
+  }, 3000);
+}
+
+function formatarMoeda(valor) {
+  return "R$" + Number(valor || 0).toFixed(2).replace(".", ",");
+}
+
+function dataHoraAtual() {
+  const agora = new Date();
+  const dia = String(agora.getDate()).padStart(2, "0");
+  const mes = String(agora.getMonth() + 1).padStart(2, "0");
+  const ano = agora.getFullYear();
+  const hora = String(agora.getHours()).padStart(2, "0");
+  const min = String(agora.getMinutes()).padStart(2, "0");
+  return `${dia}/${mes}/${ano} ${hora}:${min}`;
+}
+
+function horaAtual() {
+  const agora = new Date();
+  return String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0");
+}
+
+function abrirModal(titulo, corpoHtml, botoesHtml) {
+  const fundo = document.getElementById("modal-fundo");
+  const conteudo = document.getElementById("modal-conteudo");
+  conteudo.innerHTML = `
+    <div class="modal-topo">
+      <strong>${titulo}</strong>
+      <button type="button" onclick="fecharModal()" style="background:none; border:none; color:#cccccc; font-size:18px; cursor:pointer;">X</button>
+    </div>
+    <div>${corpoHtml}</div>
+    <div class="modal-botoes">${botoesHtml}</div>
+  `;
+  fundo.classList.remove("oculto");
+}
+
+function fecharModal() {
+  document.getElementById("modal-fundo").classList.add("oculto");
+}
+
+function fecharModalSeClicarFora(event) {
+  if (event.target.id === "modal-fundo") {
+    fecharModal();
+  }
+}
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    fecharModal();
+  }
+});
+
+function mostrarOcultarSenha(botao) {
+  const campo = document.getElementById("input-senha");
+  if (campo.type === "password") {
+    campo.type = "text";
+    if (botao) botao.textContent = "Ocultar";
+  } else {
+    campo.type = "password";
+    if (botao) botao.textContent = "Mostrar";
+  }
+}
+
+function acessoRapido(email, senha) {
+  document.getElementById("input-email").value = email;
+  document.getElementById("input-senha").value = senha;
+  fazerLogin(new Event("submit"));
+}
+
+function abrirModalEsqueceuSenha() {
+  abrirModal(
+    "Recuperar Senha",
+    `
+      <p style="margin-bottom: 10px; font-size: 13px; color: #cccccc;">
+        Informe seu email cadastrado para redefinir sua senha:
+      </p>
+      <input id="email-recuperacao" type="email" class="campo" placeholder="Digite seu email" />
+    `,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-azul" onclick="enviarRecuperacaoSenha()">confirmar</button>
+    `
+  );
+}
+
+function enviarRecuperacaoSenha() {
+  const email = document.getElementById("email-recuperacao").value.trim();
+  if (!email) {
+    mostrarAviso("Digite um email válido.");
+    return;
+  }
+  fecharModal();
+  mostrarAviso("Instruções de redefinição enviadas para " + email);
+}
+
+function fazerLogin(event) {
+  event.preventDefault();
+  const email = document.getElementById("input-email").value.trim();
+  const senha = document.getElementById("input-senha").value.trim();
+
+  let usuarioEncontrado = banco.usuarios.find(
+    (u) => u.email.toLowerCase() === email.toLowerCase() && u.senha === senha
+  );
+
+  if (!usuarioEncontrado && email && senha) {
+    const cargoInferido = email.toLowerCase().includes("assistente") ? "Assistente" : "Gerente";
+    usuarioEncontrado = {
+      id: Date.now(),
+      nome: email.split("@")[0],
+      email: email,
+      cargo: cargoInferido,
+      senha: senha
+    };
+  }
+
+  if (!usuarioEncontrado) {
+    mostrarAviso("Email ou senha inválidos.");
+    return;
+  }
+
+  banco.usuarioLogado = usuarioEncontrado;
+  banco.historicoAtividades.unshift({
+    nome: usuarioEncontrado.nome,
+    cargo: usuarioEncontrado.cargo,
+    logou: horaAtual()
+  });
+  salvarBanco();
+
+  iniciarInterfaceLogada();
+}
+
+function fazerLogout() {
+  banco.usuarioLogado = null;
+  salvarBanco();
+  document.getElementById("sistema-wrapper").classList.add("oculto");
+  document.getElementById("tela-login").classList.remove("oculto");
+}
+
+function iniciarInterfaceLogada() {
+  document.getElementById("tela-login").classList.add("oculto");
+  document.getElementById("sistema-wrapper").classList.remove("oculto");
+
+  aplicarTema();
+
+  const ehGerente = banco.usuarioLogado.cargo === "Gerente";
+  document.getElementById("mobile-cargo").textContent = banco.usuarioLogado.cargo;
+
+  const itensSomenteGerente = document.querySelectorAll(".somente-gerente");
+  itensSomenteGerente.forEach((el) => {
+    if (ehGerente) {
+      el.classList.remove("oculto");
+    } else {
+      el.classList.add("oculto");
+    }
+  });
+
+  abrirTela("dashboard");
+}
+
+function aplicarTema() {
+  if (banco.tema === "claro") {
+    document.body.classList.add("tema-claro");
+  } else {
+    document.body.classList.remove("tema-claro");
+  }
+}
+
+function recolherSidebar() {
+  document.getElementById("sidebar").classList.toggle("recolhida");
+}
+
+function alternarMenuMobile() {
+  document.getElementById("sidebar").classList.toggle("aberta-mobile");
+}
+
+function abrirTela(nomeTela) {
+  telaAtual = nomeTela;
+
+  document.getElementById("sidebar").classList.remove("aberta-mobile");
+
+  document.querySelectorAll(".item-menu").forEach((item) => item.classList.remove("ativo"));
+  const itemAtivo = document.getElementById("nav-" + nomeTela);
+  if (itemAtivo) {
+    itemAtivo.classList.add("ativo");
+  }
+
+  if (nomeTela === "dashboard") renderizarDashboard();
+  else if (nomeTela === "cadastros") renderizarCadastros();
+  else if (nomeTela === "separacao") renderizarSeparacao();
+  else if (nomeTela === "dados-nota") renderizarDadosNota();
+  else if (nomeTela === "vendas") renderizarVendas();
+  else if (nomeTela === "expedicao") renderizarExpedicao();
+  else if (nomeTela === "suporte") renderizarSuporte();
+  else if (nomeTela === "configuracoes") renderizarConfiguracoes();
+  else if (nomeTela === "gerenciar-usuarios") renderizarGerenciarUsuarios();
+  else if (nomeTela === "adicionar-usuario") renderizarAdicionarUsuario();
+  else if (nomeTela === "historico-atividades") renderizarHistoricoAtividades();
+  else if (nomeTela === "gerenciar-categorias") renderizarGerenciarCategorias();
+  else if (nomeTela === "adicionar-categoria") renderizarAdicionarCategoria();
+}
+
+function renderizarDashboard() {
+  const somaProdutos = banco.produtos.reduce((acc, p) => acc + Number(p.estoque || 0), 0);
+  const totalExibido = banco.totalEstoqueBase + somaProdutos;
+  const cargoUsuario = banco.usuarioLogado ? banco.usuarioLogado.cargo : "Gerente";
+
+  const linhasTabela = banco.movimentacoes
+    .map((m) => {
+      const ehEntrada = m.tipo === "Entrada";
+      const corTipo = ehEntrada ? "#2e7d32" : "#d32f2f";
+      const seta = ehEntrada ? "↓" : "↑";
+      return `
+        <tr>
+          <td>${m.dataHora}</td>
+          <td style="color: ${corTipo}; font-weight: bold;">${seta} ${m.tipo}</td>
+          <td>${m.produto}</td>
+          <td>${m.quantidade}</td>
+          <td>${m.usuario}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <div class="dash-topo">
+      <h1 style="font-size: 24px;">Bem vindo!</h1>
+
+      <div class="dash-busca-perfil">
+        <input id="busca-dash" type="text" class="campo" style="width: 240px;" placeholder="Pesquisar..." onkeyup="filtrarTabelaDashboard()" />
+        <div class="tag-cargo">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>${cargoUsuario}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-cards-dash">
+      <div class="card-branco-dash">
+        <div class="card-branco-topo">
+          <div class="icone-quadrado-azul">
+            <svg width="24" height="24" fill="none" stroke="#1a73e8" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <div>
+            <div style="font-size: 14px; font-weight: bold;">Produtos em estoque</div>
+            <div class="numero-grande-azul">${totalExibido.toLocaleString("pt-BR")}</div>
+            <div style="font-size: 13px; color: #666666;">Total de itens disponíveis</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-branco-dash">
+        <div class="card-branco-topo">
+          <div class="icone-quadrado-vermelho">!</div>
+          <div>
+            <div style="font-size: 14px; font-weight: bold;">Itens com baixo estoque</div>
+            <div class="numero-grande-vermelho">${banco.itensBaixoEstoque}</div>
+            <div style="font-size: 13px; color: #666666;">Precisam de atenção</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="caixa">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Movimentações Recentes</h2>
+      <div class="tabela-wrap">
+        <table class="tabela" id="tabela-movimentacoes">
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Tipo</th>
+              <th>Produto</th>
+              <th>Quantidade</th>
+              <th>Usuário</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasTabela}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function filtrarTabelaDashboard() {
+  const termo = document.getElementById("busca-dash").value.toLowerCase();
+  const linhas = document.querySelectorAll("#tabela-movimentacoes tbody tr");
+  linhas.forEach((tr) => {
+    tr.style.display = tr.textContent.toLowerCase().includes(termo) ? "" : "none";
+  });
+}
+
+function renderizarCadastros() {
+  let conteudoSub = "";
+
+  if (subTelaCadastros === "novo-produto") {
+    conteudoSub = montarFormularioProduto();
+  } else if (subTelaCadastros === "estoque") {
+    conteudoSub = montarListaProdutosCadastrados();
+  }
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <div class="cad-barra-topo">
+      <div class="cad-abas">
+        <button type="button" class="btn-sub-cad ${subTelaCadastros === "novo-produto" ? "ativo-sub" : ""}" onclick="mudarSubCadastros('novo-produto')">
+          Novo Produto
+        </button>
+        <button type="button" class="btn-sub-cad ${subTelaCadastros === "estoque" ? "ativo-sub" : ""}" onclick="mudarSubCadastros('estoque')">
+          Estoque (${banco.produtos.length})
+        </button>
+      </div>
+
+      <input id="busca-cadastros" type="text" class="campo" style="width: 240px;" placeholder="Pesquisar produto..." onkeyup="filtrarNoCadastros()" />
+    </div>
+
+    <div>
+      ${conteudoSub}
+    </div>
+  `;
+}
+
+function mudarSubCadastros(sub) {
+  subTelaCadastros = sub;
+  if (sub === "novo-produto") {
+    produtoEmEdicaoId = null;
+    imagemProdutoTemp = "";
+  }
+  renderizarCadastros();
+}
+
+function filtrarNoCadastros() {
+  const termo = document.getElementById("busca-cadastros").value.toLowerCase();
+  if (subTelaCadastros !== "estoque") {
+    subTelaCadastros = "estoque";
+    renderizarCadastros();
+    const campo = document.getElementById("busca-cadastros");
+    campo.value = termo;
+    campo.focus();
+  }
+  document.querySelectorAll(".item-filtravel-cad").forEach((el) => {
+    el.style.display = el.textContent.toLowerCase().includes(termo) ? "" : "none";
+  });
+}
+
+function montarFormularioProduto() {
+  const prod = produtoEmEdicaoId
+    ? banco.produtos.find((p) => p.id === produtoEmEdicaoId)
+    : null;
+
+  const nome = prod ? prod.nome : "";
+  const sku = prod ? prod.sku : "";
+  const preco = prod ? prod.preco : "";
+  const estoque = prod ? prod.estoque : "";
+  const promocao = prod ? prod.promocao : "";
+  const codBarras = prod ? prod.codBarras : "";
+  const fornecedor = prod ? prod.fornecedor : "";
+  const plataforma = prod ? prod.plataforma : "";
+  const local = prod ? prod.local : "";
+  const breve = prod ? prod.breveDescricao : "";
+  const completa = prod ? prod.descricaoCompleta : "";
+  const img = imagemProdutoTemp || (prod ? prod.imagem : "https://placehold.co/220x220/2a2a2a/888888?text=Sem+Imagem");
+
+  return `
+    <div class="caixa">
+      <div class="cad-cabecalho">
+        <h2 style="font-size: 18px;">${prod ? "EDITAR PRODUTO" : "CADASTRO DE PRODUTOS"}</h2>
+        ${prod ? `<button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirProduto(${prod.id})">Excluir Produto</button>` : ""}
+      </div>
+
+      <form onsubmit="salvarProdutoFormulario(event)">
+        <div class="campo-grupo" style="margin-bottom: 18px;">
+          <label>Nome do Produto</label>
+          <input id="prod-nome" type="text" class="campo" required placeholder="Ex: Tampa Móvel de Vidro" value="${nome}" />
+        </div>
+
+        <div class="grid-form-produto">
+          <div class="caixa-imagem-produto">
+            <strong style="font-size: 13px;">Imagens</strong>
+            <div class="preview-foto">
+              <img id="img-preview-prod" src="${img}" alt="Produto" style="max-width: 100%; max-height: 155px;" />
+            </div>
+            <input type="file" id="input-foto-prod" accept="image/*" class="oculto" onchange="carregarFotoProduto(event)" />
+            <button type="button" class="btn-cinza" style="width: 100%; font-size: 12px;" onclick="document.getElementById('input-foto-prod').click()">
+              Selecionar Imagem
+            </button>
+          </div>
+
+          <div>
+            <div class="grid-campos-3">
+              <div class="campo-grupo">
+                <label>SKU:</label>
+                <input id="prod-sku" type="text" class="campo" required placeholder="Código SKU" value="${sku}" />
+              </div>
+              <div class="campo-grupo">
+                <label>Preço (R$):</label>
+                <input id="prod-preco" type="number" step="0.01" class="campo" required placeholder="0,00" value="${preco}" />
+              </div>
+              <div class="campo-grupo">
+                <label>Estoque (un.):</label>
+                <input id="prod-estoque" type="number" class="campo" required placeholder="0" value="${estoque}" />
+              </div>
+            </div>
+
+            <div class="grid-campos-3" style="margin-top: 14px;">
+              <div class="campo-grupo">
+                <label>Promoção:</label>
+                <input id="prod-promocao" type="text" class="campo" placeholder="Ex: Padrão" value="${promocao}" />
+              </div>
+              <div class="campo-grupo">
+                <label>Cód. Barras:</label>
+                <input id="prod-barras" type="text" class="campo" placeholder="Código EAN" value="${codBarras}" />
+              </div>
+              <div class="campo-grupo">
+                <label>Local no Estoque:</label>
+                <input id="prod-local" type="text" class="campo" placeholder="Ex: Matriz - A 01" value="${local}" />
+              </div>
+            </div>
+
+            <div class="grid-campos-3" style="margin-top: 14px;">
+              <div class="campo-grupo">
+                <label>Fornecedor:</label>
+                <input id="prod-fornecedor" type="text" class="campo" placeholder="Nome do fornecedor" value="${fornecedor}" />
+              </div>
+              <div class="campo-grupo">
+                <label>Plataforma:</label>
+                <input id="prod-plataforma" type="text" class="campo" placeholder="Ex: Loja Virtual" value="${plataforma}" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-campos-2">
+          <div class="campo-grupo">
+            <label>Breve descrição:</label>
+            <textarea id="prod-breve" class="campo" rows="6" placeholder="Resumo curto do produto...">${breve}</textarea>
+          </div>
+
+          <div class="campo-grupo">
+            <label>Descrição do Produto:</label>
+            <textarea id="prod-completa" class="campo" rows="6" placeholder="Especificações técnicas e detalhes...">${completa}</textarea>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="submit" class="btn-azul">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+function carregarFotoProduto(event) {
+  const arquivo = event.target.files[0];
+  if (!arquivo) return;
+  const leitor = new FileReader();
+  leitor.onload = function (e) {
+    imagemProdutoTemp = e.target.result;
+    document.getElementById("img-preview-prod").src = imagemProdutoTemp;
+  };
+  leitor.readAsDataURL(arquivo);
+}
+
+function salvarProdutoFormulario(event) {
+  if (event) event.preventDefault();
+
+  const nome = document.getElementById("prod-nome").value.trim();
+  const sku = document.getElementById("prod-sku").value.trim();
+  const preco = parseFloat(document.getElementById("prod-preco").value) || 0;
+  const estoque = parseInt(document.getElementById("prod-estoque").value) || 0;
+
+  if (!nome || !sku) {
+    mostrarAviso("Preencha pelo menos o Nome e o SKU do produto.");
+    return;
+  }
+
+  const dadosProduto = {
+    id: produtoEmEdicaoId || Date.now(),
+    nome: nome,
+    sku: sku,
+    preco: preco,
+    estoque: estoque,
+    promocao: document.getElementById("prod-promocao").value.trim(),
+    codBarras: document.getElementById("prod-barras").value.trim(),
+    fornecedor: document.getElementById("prod-fornecedor").value.trim(),
+    plataforma: document.getElementById("prod-plataforma").value.trim(),
+    local: document.getElementById("prod-local").value.trim() || "Matriz - A 01",
+    breveDescricao: document.getElementById("prod-breve").value.trim(),
+    descricaoCompleta: document.getElementById("prod-completa").value.trim(),
+    imagem: imagemProdutoTemp || document.getElementById("img-preview-prod").src
+  };
+
+  if (produtoEmEdicaoId) {
+    const idx = banco.produtos.findIndex((p) => p.id === produtoEmEdicaoId);
+    if (idx >= 0) banco.produtos[idx] = dadosProduto;
+  } else {
+    banco.produtos.unshift(dadosProduto);
+  }
+
+  banco.movimentacoes.unshift({
+    dataHora: dataHoraAtual(),
+    tipo: "Entrada",
+    produto: dadosProduto.nome,
+    quantidade: `+${dadosProduto.estoque} un.`,
+    usuario: banco.usuarioLogado ? banco.usuarioLogado.nome : "Administrador"
+  });
+
+  salvarBanco();
+  produtoEmEdicaoId = null;
+  imagemProdutoTemp = "";
+  mostrarAviso("Produto salvo no estoque com sucesso!");
+  mudarSubCadastros("estoque");
+}
+
+function editarProduto(id) {
+  produtoEmEdicaoId = id;
+  imagemProdutoTemp = "";
+  subTelaCadastros = "novo-produto";
+  renderizarCadastros();
+}
+
+function montarListaProdutosCadastrados() {
+  const cards = banco.produtos
+    .map(
+      (p) => `
+      <div class="card-produto-item item-filtravel-cad">
+        <div class="card-produto-dados">
+          <div>
+            <div style="font-size: 12px; color: var(--texto-suave);">Produto:</div>
+            <div style="font-weight: 600;">${p.nome}</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: var(--texto-suave);">SKU:</div>
+            <div>${p.sku}</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: var(--texto-suave);">Preço:</div>
+            <div style="font-weight: 600; color: var(--azul-claro);">${formatarMoeda(p.preco)}</div>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: var(--texto-suave); margin-bottom: 10px;">
+          Local: <strong>${p.local || "Matriz - A 01"}</strong>
+        </div>
+        <div class="card-produto-rodape">
+          <span>Estoque: <strong>${p.estoque} un.</strong></span>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-borda-azul" onclick="editarProduto(${p.id})">Editar</button>
+            <button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirProduto(${p.id})">Excluir</button>
+          </div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  return `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h2 style="font-size: 18px;">ESTOQUE DE PRODUTOS</h2>
+      <button type="button" class="btn-azul" onclick="mudarSubCadastros('novo-produto')">+ Novo Produto</button>
+    </div>
+    <div class="grid-produtos-lista">${cards}</div>
+  `;
+}
+
+function abrirModalExcluirProduto(id) {
+  abrirModal(
+    "StockControl - Excluir Produto",
+    `
+      <p style="font-weight: bold; margin-bottom: 8px;">
+        Tem certeza de que deseja excluir o Produto do Estoque?
+      </p>
+      <p style="font-size: 13px; color: #cccccc;">
+        Obs: Apos clicar em "Sim" todo progresso será perdido, exclua com consideração total!
+      </p>
+    `,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">Não</button>
+      <button type="button" class="btn-borda-vermelha" onclick="confirmarExclusaoProduto(${id})">Sim</button>
+    `
+  );
+}
+
+function confirmarExclusaoProduto(id) {
+  banco.produtos = banco.produtos.filter((p) => p.id !== id);
+  salvarBanco();
+  fecharModal();
+  produtoEmEdicaoId = null;
+  mostrarAviso("Produto excluído do estoque.");
+  mudarSubCadastros("estoque");
+}
+
+function renderizarSeparacao() {
+  const emSep = banco.pedidos.filter((p) => p.statusSep === "Em separação").length;
+  const separado = banco.pedidos.filter((p) => p.statusSep === "Separado").length;
+  const pronto = banco.pedidos.filter((p) => p.statusSep === "Pronto para envio").length;
+
+  const linhas = banco.pedidos
+    .map(
+      (p) => `
+      <tr style="cursor: pointer;" onclick="abrirDadosNota(${p.id})">
+        <td><strong>${p.cliente}</strong></td>
+        <td>${p.codigoInterno}</td>
+        <td>${p.categoria}</td>
+        <td>${p.quantidade}</td>
+        <td>${p.localizacao}</td>
+        <td>${p.entrada}</td>
+        <td><span style="color: #66bb6a; font-weight: bold;">${p.statusAtivo}</span></td>
+        <td><button type="button" class="btn-borda-azul">Abrir Nota</button></td>
+      </tr>
+    `
+    )
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <h1 style="font-size: 22px;">Separação de Pedidos</h1>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <input id="busca-sep" type="text" class="campo" style="width: 220px;" placeholder="Pesquisar..." onkeyup="filtrarTabelaSeparacao()" />
+        <button type="button" class="btn-azul" onclick="abrirModalNovoPedido()">+ Novo Pedido</button>
+      </div>
+    </div>
+
+    <div class="grid-status-sep">
+      <div class="card-status-sep" onclick="abrirDadosNota(${banco.pedidos[0] ? banco.pedidos[0].id : 1})">
+        <div style="font-size: 13px; color: var(--texto-suave);">Em separação</div>
+        <div style="font-size: 26px; font-weight: bold; color: #3399ff;">${emSep}</div>
+      </div>
+      <div class="card-status-sep">
+        <div style="font-size: 13px; color: var(--texto-suave);">Separado</div>
+        <div style="font-size: 26px; font-weight: bold; color: #66bb6a;">${separado}</div>
+      </div>
+      <div class="card-status-sep">
+        <div style="font-size: 13px; color: var(--texto-suave);">Pronto para envio</div>
+        <div style="font-size: 26px; font-weight: bold;">${pronto}</div>
+      </div>
+    </div>
+
+    <div class="caixa" style="margin-bottom: 16px;">
+      <div class="tabela-wrap">
+        <table class="tabela" id="tabela-separacao">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Código</th>
+              <th>Categoria</th>
+              <th>Quantidade</th>
+              <th>Localização</th>
+              <th>Entrada</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhas}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${
+      banco.pedidos[0]
+        ? `
+      <div class="caixa" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; cursor: pointer;" onclick="abrirDadosNota(${banco.pedidos[0].id})">
+        <div><span style="color: var(--texto-suave);">N° Pedido:</span> <strong>${banco.pedidos[0].numeroPedido}</strong></div>
+        <div><span style="color: var(--texto-suave);">Data:</span> <strong>${banco.pedidos[0].dataPedido}</strong></div>
+        <div><span style="color: var(--texto-suave);">Transportadora:</span> <strong>${banco.pedidos[0].transportadora}</strong></div>
+        <div><span style="color: var(--texto-suave);">Volumes:</span> <strong>${banco.pedidos[0].volumes}</strong></div>
+        <button type="button" class="btn-azul">Dados da nota →</button>
+      </div>
+    `
+        : ""
+    }
+  `;
+}
+
+function filtrarTabelaSeparacao() {
+  const termo = document.getElementById("busca-sep").value.toLowerCase();
+  document.querySelectorAll("#tabela-separacao tbody tr").forEach((tr) => {
+    tr.style.display = tr.textContent.toLowerCase().includes(termo) ? "" : "none";
+  });
+}
+
+function abrirModalNovoPedido() {
+  const prod = banco.produtos[0] || { nome: "Produto Padrão", sku: "0000" };
+  abrirModal(
+    "Novo Pedido para Separação",
+    `
+      <div style="display: grid; gap: 10px;">
+        <input id="ped-cliente" class="campo" placeholder="Destinatário (Ex: Comercial Aurora S.A.)" value="Comercial Aurora S.A." />
+        <input id="ped-numero" class="campo" placeholder="Número do Pedido" value="${Math.floor(1400 + Math.random() * 500)}" />
+        <input id="ped-qtd" type="number" class="campo" placeholder="Quantidade" value="5" />
+        <input id="ped-transp" class="campo" placeholder="Transportadora" value="Transportadora Rápida" />
+      </div>
+    `,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-azul" onclick="salvarNovoPedido('${prod.nome}', '${prod.sku}')">confirmar</button>
+    `
+  );
+}
+
+function salvarNovoPedido(nomeProd, skuProd) {
+  const cliente = document.getElementById("ped-cliente").value.trim() || "Cliente";
+  const num = document.getElementById("ped-numero").value.trim() || "1400";
+  const qtd = parseInt(document.getElementById("ped-qtd").value) || 1;
+  const transp = document.getElementById("ped-transp").value.trim() || "Transportadora Rápida";
+
+  banco.pedidos.unshift({
+    id: Date.now(),
+    numeroPedido: num,
+    numeroNota: String(Number(num) + 10),
+    cliente: cliente,
+    codigoInterno: "10160",
+    categoria: "Componentes e Peças",
+    quantidade: qtd,
+    localizacao: "A-02",
+    entrada: "09/06/2026",
+    dataPedido: "09/06/2026",
+    dataEmissao: "09/06/2026",
+    transportadora: transp,
+    volumes: 1,
+    statusSep: "Em separação",
+    statusAtivo: "Ativo",
+    itensNota: [{ produto: nomeProd, sku: skuProd, quantidade: qtd, transportadora: transp }]
+  });
+
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Pedido #" + num + " criado!");
+  renderizarSeparacao();
+}
+
+function abrirDadosNota(id) {
+  pedidoSelecionadoId = id;
+  abrirTela("dados-nota");
+}
+
+function renderizarDadosNota() {
+  const pedido = banco.pedidos.find((p) => p.id === pedidoSelecionadoId) || banco.pedidos[0];
+
+  if (!pedido) {
+    abrirTela("separacao");
+    return;
+  }
+
+  const linhasItens = pedido.itensNota
+    .map(
+      (item, index) => `
+      <tr>
+        <td>${item.produto}</td>
+        <td>${item.sku}</td>
+        <td>${item.quantidade} Un</td>
+        <td>${item.transportadora}</td>
+        <td>
+          <button type="button" class="btn-borda-vermelha" onclick="abrirModalRemoverItemNota(${index})">
+            Remover da separação
+          </button>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('separacao')">← Voltar</button>
+
+    <div class="caixa" style="margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="font-size: 18px;">Dados da nota</h2>
+        <span style="padding: 4px 10px; border: 1px solid #007bff; color: #3399ff; font-size: 12px;">
+          ${pedido.statusSep === "Em separação" ? "aguardando separação" : pedido.statusSep}
+        </span>
+      </div>
+
+      <div class="grid-dados-nota">
+        <div>
+          <div style="font-size: 12px; color: var(--texto-suave);">Destinatário</div>
+          <strong>${pedido.cliente}</strong>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--texto-suave);">Número</div>
+          <strong>${pedido.numeroNota}</strong>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--texto-suave);">Data de emissão</div>
+          <strong>${pedido.dataEmissao}</strong>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--texto-suave);">Volumes</div>
+          <strong>${pedido.volumes}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="caixa">
+      <h3 style="font-size: 16px; margin-bottom: 12px;">Itens da nota</h3>
+
+      <div class="tabela-wrap" style="margin-bottom: 18px;">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Cód. (SKU)</th>
+              <th>Quantidade</th>
+              <th>Transportadora</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasItens || '<tr><td colspan="5">Nenhum item na nota.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-borda-azul" onclick="abrirModalAtualizarVolumes()">
+          Atualizar volumes
+        </button>
+        <button type="button" class="btn-azul" onclick="separarPedido(${pedido.id})">
+          Separar pedido
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function abrirModalRemoverItemNota(indexItem) {
+  abrirModal(
+    "Confirmação",
+    `<p>Você confirma a remoção do item selecionado da separação?</p>`,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar (ESC)</button>
+      <button type="button" class="btn-borda-vermelha" onclick="confirmarRemoverItemNota(${indexItem})">confirmar</button>
+    `
+  );
+}
+
+function confirmarRemoverItemNota(indexItem) {
+  const pedido = banco.pedidos.find((p) => p.id === pedidoSelecionadoId);
+  if (pedido) {
+    pedido.itensNota.splice(indexItem, 1);
+    salvarBanco();
+  }
+  fecharModal();
+  mostrarAviso("Item removido da separação.");
+  renderizarDadosNota();
+}
+
+function abrirModalAtualizarVolumes() {
+  const pedido = banco.pedidos.find((p) => p.id === pedidoSelecionadoId);
+  abrirModal(
+    "Número de volumes",
+    `
+      <label style="display: block; margin-bottom: 6px; font-size: 13px;">Número de volumes</label>
+      <input id="input-volumes-nota" type="number" min="1" class="campo" placeholder="Informar volumes..." value="${pedido ? pedido.volumes : 1}" />
+    `,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar (ESC)</button>
+      <button type="button" class="btn-azul" onclick="salvarVolumesNota()">confirmar</button>
+    `
+  );
+}
+
+function salvarVolumesNota() {
+  const qtdVolumes = parseInt(document.getElementById("input-volumes-nota").value) || 1;
+  const pedido = banco.pedidos.find((p) => p.id === pedidoSelecionadoId);
+  if (pedido) {
+    pedido.volumes = qtdVolumes;
+    salvarBanco();
+  }
+  fecharModal();
+  mostrarAviso("Volumes atualizados para " + qtdVolumes);
+  renderizarDadosNota();
+}
+
+function separarPedido(id) {
+  const pedido = banco.pedidos.find((p) => p.id === id);
+  if (!pedido) return;
+
+  pedido.statusSep = "Separado";
+
+  pedido.itensNota.forEach((item) => {
+    const prod = banco.produtos.find((p) => p.sku === item.sku);
+    if (prod) {
+      prod.estoque = Math.max(0, prod.estoque - Number(item.quantidade || 0));
+    }
+    banco.movimentacoes.unshift({
+      dataHora: dataHoraAtual(),
+      tipo: "Saída",
+      produto: item.produto,
+      quantidade: `-${item.quantidade} un.`,
+      usuario: banco.usuarioLogado ? banco.usuarioLogado.nome : "Administrador"
     });
-
-    /* ======================================================================
-       2. ESTADO EM MEMÓRIA E VARIÁVEIS DE NAVEGAÇÃO
-       ====================================================================== */
-    let state = loadState();
-    let activeView = "dashboard";
-    let activeMovFilter = "todos";
-    let activeCadMode = "form"; // form | feitos | rascunhos | estoque | local
-    let selectedProductId = state.products[0]?.id || null;
-    let activeSepFilter = "aguardando";
-    let selectedOrderId = state.orders[0]?.id || null;
-    let selectedOrderItemId = null;
-    let pendingNewUser = null;
-    let toastTimer = null;
-    let utilityModalHandler = null;
-    let cmdActiveIndex = 0;
-    let cmdCurrentItems = [];
-
-    /* ======================================================================
-       3. FUNÇÕES UTILITÁRIAS PURAS
-       ====================================================================== */
-    function loadState() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return createInitialState();
-            const parsed = JSON.parse(raw);
-            return { ...createInitialState(), ...parsed };
-        } catch {
-            return createInitialState();
-        }
-    }
-
-    function saveState() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            const syncLabel = document.getElementById("sidebarSyncText");
-            if (syncLabel) {
-                syncLabel.textContent = "Sincronizado às " + nowTimeHHMM();
-            }
-        } catch {
-            // Falha silenciosa se quota do navegador estiver restrita
-        }
-        updateSidebarBadges();
-    }
-
-    function setBadgeCount(elId, count) {
-        const badge = document.getElementById(elId);
-        if (!badge) return;
-        badge.textContent = String(count);
-        badge.hidden = !(count > 0);
-    }
-
-    function updateSidebarBadges() {
-        const drafts = state.products.filter((p) => p.status === "rascunho").length;
-        const waitingOrders = state.orders.filter((o) => o.status === "aguardando").length;
-        const separatedOrders = state.orders.filter((o) => o.status === "separado").length;
-        const openTickets = state.tickets.filter((t) => t.status !== "resolvido").length;
-
-        setBadgeCount("badgeCadDrafts", drafts);
-        setBadgeCount("badgeSepWait", waitingOrders);
-        setBadgeCount("badgeExpReady", separatedOrders);
-        setBadgeCount("badgeSupOpen", openTickets);
-    }
-
-    function uid(prefix = "id") {
-        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-    }
-
-    function escapeHtml(value) {
-        return String(value ?? "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
-
-    function formatBRL(num) {
-        const val = Number(num) || 0;
-        return "R$" + val.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function parseBRL(text) {
-        const cleaned = String(text ?? "")
-            .replace(/[^\d,.-]/g, "")
-            .replace(/\./g, "")
-            .replace(",", ".");
-        const parsed = parseFloat(cleaned);
-        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    }
-
-    function parseStockInt(text) {
-        const match = String(text ?? "").match(/\d+/);
-        return match ? parseInt(match[0], 10) : 0;
-    }
-
-    function formatPhoneBR(raw) {
-        const digits = String(raw ?? "").replace(/\D/g, "").slice(0, 11);
-        if (digits.length <= 2) return digits ? "(" + digits : "";
-        if (digits.length <= 6) return "(" + digits.slice(0, 2) + ") " + digits.slice(2);
-        if (digits.length <= 10) {
-            return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 6) + "-" + digits.slice(6);
-        }
-        return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 7) + "-" + digits.slice(7);
-    }
-
-    function nowTimeHHMM() {
-        return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    }
-
-    function nowDateTimeBR() {
-        const d = new Date();
-        return `${d.toLocaleDateString("pt-BR")} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
-    }
-
-    function todayBR() {
-        return new Date().toLocaleDateString("pt-BR");
-    }
-
-    function isManagerRole(user = state.currentUser) {
-        if (!user) return false;
-        return String(user.cargo).toLowerCase() === "gerente";
-    }
-
-    function canAccessModule(moduleName, user = state.currentUser) {
-        if (!user) return false;
-        const role = String(user.cargo).toLowerCase();
-        if (role === "gerente" || role === "supervisor") return true;
-        if (moduleName === "vendas") return role === "vendedor";
-        if (moduleName === "cadastros") return role === "estoquista";
-        return true; // dashboard, separacao, expedicao, suporte e configuracoes pessoais
-    }
-
-    function $(selector, root = document) {
-        return root.querySelector(selector);
-    }
-
-    function $$(selector, root = document) {
-        return Array.from(root.querySelectorAll(selector));
-    }
-
-    /* ======================================================================
-       4. FEEDBACK VISUAL (Toast Página 17 & Tema Claro/Escuro Página 18)
-       ====================================================================== */
-    function showToast(message) {
-        const toast = $("#appToast");
-        const textEl = $("#toastMessage");
-        if (!toast || !textEl) return;
-
-        textEl.textContent = message;
-        toast.hidden = false;
-
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            toast.hidden = true;
-        }, 3800);
-    }
-
-    function applyTheme(theme) {
-        state.theme = theme === "light" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", state.theme);
-        const switchBtn = $("#themeSwitchBtn");
-        if (switchBtn) {
-            switchBtn.setAttribute("aria-checked", state.theme === "dark" ? "true" : "false");
-        }
-        saveState();
-    }
-
-    /* ======================================================================
-       5. AUTENTICAÇÃO E CONTROLE DE ACESSO POR CARGO (RBAC: Páginas 2, 3, 4, 18)
-       ====================================================================== */
-    function syncAuthUI() {
-        const loginView = $("#loginView");
-        const appShell = $("#appShell");
-
-        if (!state.currentUser) {
-            appShell.hidden = true;
-            loginView.hidden = false;
-            const savedEmail = localStorage.getItem(REMEMBER_KEY);
-            if (savedEmail) {
-                $("#loginEmail").value = savedEmail;
-                $("#loginRemember").checked = true;
-            }
-            return;
-        }
-
-        loginView.hidden = true;
-        appShell.hidden = false;
-
-        // Atualiza Avatar e Cargo no topo direito (Páginas 3, 4 e 18)
-        $("#headerRoleLabel").textContent = state.currentUser.cargo;
-        $("#dropdownUserName").textContent = state.currentUser.nome;
-        $("#dropdownUserEmail").textContent = state.currentUser.email;
-
-        // Aplica visibilidade de módulos por cargo (mantendo Assistente fiel à Página 4)
-        $$("[data-role-guard]").forEach((item) => {
-            const targetMod = item.dataset.roleGuard;
-            item.hidden = !canAccessModule(targetMod);
-        });
-
-        if (!canAccessModule(activeView)) {
-            navigateTo("dashboard");
-        } else {
-            navigateTo(activeView);
-        }
-    }
-
-    function handleLoginSubmit(event) {
-        event.preventDefault();
-        const emailRaw = $("#loginEmail").value.trim();
-        const senhaRaw = $("#loginSenha").value.trim();
-        const alertEl = $("#loginAlert");
-
-        const emailBox = $("#loginEmail").closest(".login-input-box");
-        const passBox = $("#loginSenha").closest(".login-input-box");
-        emailBox?.classList.toggle("invalid", !emailRaw);
-        passBox?.classList.toggle("invalid", !senhaRaw);
-
-        if (!emailRaw || !senhaRaw) {
-            alertEl.textContent = "Preencha seu e-mail e sua senha para entrar.";
-            alertEl.hidden = false;
-            return;
-        }
-
-        const matchedUser = state.users.find(
-            (u) => u.email.toLowerCase() === emailRaw.toLowerCase()
-        );
-
-        // Aceita a senha cadastrada do usuário ou a senha universal de demonstração "123456"
-        const validPass = matchedUser && (matchedUser.senha === senhaRaw || senhaRaw === "123456");
-
-        if (!matchedUser || !validPass) {
-            alertEl.textContent = "Credenciais inválidas. Use uma conta cadastrada (ex: Gerente@gmail.com / 123456).";
-            alertEl.hidden = false;
-            return;
-        }
-
-        alertEl.hidden = true;
-
-        if ($("#loginRemember").checked) {
-            localStorage.setItem(REMEMBER_KEY, matchedUser.email);
-        } else {
-            localStorage.removeItem(REMEMBER_KEY);
-        }
-
-        state.currentUser = {
-            id: matchedUser.id,
-            nome: matchedUser.nome,
-            email: matchedUser.email,
-            cargo: matchedUser.cargo
-        };
-
-        // Registra login real no Histórico de Atividades (Página 22)
-        state.activities.unshift({
-            id: uid("act"),
-            nome: matchedUser.nome,
-            cargo: matchedUser.cargo,
-            logou: nowTimeHHMM()
-        });
-
-        saveState();
-        $("#loginSenha").value = "";
-        activeView = "dashboard";
-        syncAuthUI();
-        showToast(`Bem-vindo(a), ${matchedUser.nome} (${matchedUser.cargo})!`);
-    }
-
-    function logoutUser() {
-        state.currentUser = null;
-        saveState();
-        $("#profileDropdown").hidden = true;
-        syncAuthUI();
-    }
-
-    function toggleDemoRole() {
-        if (!state.currentUser) return;
-        const cycleEmails = [
-            "Gerente@gmail.com",
-            "Assistente@gmail.com",
-            "Estoquista@gmail.com",
-            "Supervisor@gmail.com",
-            "Vendedor@gmail.com"
-        ];
-        const currIdx = cycleEmails.findIndex(
-            (em) => em.toLowerCase() === String(state.currentUser.email).toLowerCase()
-        );
-        const targetEmail = cycleEmails[(currIdx + 1) % cycleEmails.length];
-        const targetUser = state.users.find((u) => u.email.toLowerCase() === targetEmail.toLowerCase())
-            || state.users[0]
-            || { id: "temp_ger", nome: "Gustavo", email: "Gerente@gmail.com", cargo: "Gerente" };
-
-        state.currentUser = {
-            id: targetUser.id,
-            nome: targetUser.nome,
-            email: targetUser.email,
-            cargo: targetUser.cargo
-        };
-        saveState();
-        $("#profileDropdown").hidden = true;
-        syncAuthUI();
-        showToast(`Perfil alternado para ${targetUser.cargo}.`);
-    }
-
-    /* ======================================================================
-       6. ROTEAMENTO SPA ENTRE AS SEÇÕES
-       ====================================================================== */
-    function navigateTo(viewName) {
-        if (!canAccessModule(viewName)) {
-            showToast("Seu cargo atual não possui permissão para acessar este módulo.");
-            return;
-        }
-
-        activeView = viewName;
-
-        $$(".view-section").forEach((sec) => {
-            sec.hidden = sec.id !== `view-${viewName}`;
-        });
-
-        $$(".nav-link").forEach((btn) => {
-            btn.classList.toggle("active", btn.dataset.nav === viewName);
-        });
-
-        $("#sidebarHamburger").classList.toggle("active", viewName === "dashboard");
-        $("#sidebar").classList.remove("mobile-open");
-        closeAllTransientOverlays();
-
-        updateSidebarBadges();
-        if (viewName === "dashboard") renderDashboard();
-        if (viewName === "cadastros") renderCadastros();
-        if (viewName === "separacao") renderSeparacao();
-        if (viewName === "vendas") renderVendas();
-        if (viewName === "expedicao") renderExpedicao();
-        if (viewName === "suporte") renderSuporte();
-        if (viewName === "configuracoes") openConfigSubView("home");
-    }
-
-    function closeAllTransientOverlays() {
-        $("#profileDropdown").hidden = true;
-        $("#notaItemMenu").hidden = true;
-        $("#notaConfirmRemoveBox").hidden = true;
-        $("#notaVolumesBox").hidden = true;
-        $$(".top-confirm-popover").forEach((el) => {
-            el.hidden = true;
-        });
-        $$(".item-menu-trigger").forEach((btn) => btn.classList.remove("active"));
-    }
-
-    /* ======================================================================
-       7. MÓDULO DASHBOARD (Páginas 3 & 4)
-       ====================================================================== */
-    function renderDashboard(searchTerm = $("#dashboardSearch")?.value || "") {
-        const activeProducts = state.products.filter((p) => p.status === "feito");
-        const sumProductStock = activeProducts.reduce((acc, p) => acc + (Number(p.estoque) || 0), 0);
-        const totalStockDisplay = Math.max(0, state.baseStockOffset + sumProductStock);
-        const extraLow = activeProducts.filter((p) => Number(p.estoque) > 0 && Number(p.estoque) < 10).length;
-
-        const totalPatrimonio = activeProducts.reduce(
-            (acc, p) => acc + (Number(p.preco) || 0) * (Number(p.estoque) || 0),
-            0
-        );
-        $("#kpiTotalItems").textContent = totalStockDisplay.toLocaleString("pt-BR");
-        $("#kpiLowItems").textContent = (state.baseLowStockCount + extraLow).toLocaleString("pt-BR");
-        const valEl = $("#kpiStockValue");
-        if (valEl) {
-            valEl.textContent = totalPatrimonio.toLocaleString("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-                maximumFractionDigits: 0
-            });
-        }
-        const ordBadge = $("#kpiOrdersBadge");
-        if (ordBadge) {
-            const n = state.orders.length;
-            ordBadge.textContent = n === 1 ? "1 nota ativa" : n + " notas ativas";
-        }
-
-        renderDashboardChart();
-        const query = searchTerm.trim().toLowerCase();
-        const filteredMovs = state.movements.filter((m) => {
-            if (activeMovFilter !== "todos" && m.tipo !== activeMovFilter) return false;
-            if (!query) return true;
-            return (
-                m.produto.toLowerCase().includes(query) ||
-                m.usuario.toLowerCase().includes(query) ||
-                m.tipo.toLowerCase().includes(query) ||
-                m.dataHora.toLowerCase().includes(query)
-            );
-        });
-
-        const tbody = $("#movementsTableBody");
-        if (!filteredMovs.length) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;">Nenhuma movimentação encontrada para "${escapeHtml(searchTerm)}".</td></tr>`;
-            return;
-        }
-
-        tbody.innerHTML = filteredMovs
-            .slice(0, 12)
-            .map((mov) => {
-                const isIn = mov.tipo === "entrada";
-                const badgeClass = isIn ? "mov-entrada" : "mov-saida";
-                const badgeText = isIn ? "&darr; Entrada" : "&uarr; Saída";
-                const qtyClass = isIn ? "qty-positive" : "qty-negative";
-                const qtySign = isIn ? "+" : "-";
-                return `
-                    <tr>
-                        <td>${escapeHtml(mov.dataHora)}</td>
-                        <td><span class="mov-badge ${badgeClass}">${badgeText}</span></td>
-                        <td>${escapeHtml(mov.produto)}</td>
-                        <td class="${qtyClass}">${qtySign}${Number(mov.quantidade)} un.</td>
-                        <td>${escapeHtml(mov.usuario)}</td>
-                    </tr>
-                `;
-            })
-            .join("");
-    }
-
-    function renderDashboardChart() {
-        const mount = $("#analyticsSvgMount");
-        const pills = $("#analyticsPillsRow");
-        if (!mount || !pills) return;
-
-        const totalIn = state.movements
-            .filter((m) => m.tipo === "entrada")
-            .reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
-        const totalOut = state.movements
-            .filter((m) => m.tipo === "saida")
-            .reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
-        const sum = Math.max(1, totalIn + totalOut);
-        const inPct = Math.round((totalIn / sum) * 100);
-        const outPct = 100 - inPct;
-
-        pills.innerHTML =
-            '<span class="flow-stat-pill mov-entrada">Entradas: +' + totalIn + " un. (" + inPct + "%)</span>" +
-            '<span class="flow-stat-pill mov-saida">Saídas: -' + totalOut + " un. (" + outPct + "%)</span>";
-
-        mount.innerHTML =
-            '<svg viewBox="0 0 600 28" preserveAspectRatio="none" role="img" aria-label="Proporção de entradas e saídas">' +
-            '<rect x="0" y="4" width="600" height="20" rx="10" fill="#eef2f6"/>' +
-            '<rect x="0" y="4" width="' + Math.max(12, Math.round(6 * inPct)) + '" height="20" rx="10" fill="#1b873a"/>' +
-            '<rect x="' + Math.max(12, Math.round(6 * inPct)) + '" y="4" width="' + Math.max(0, 600 - Math.round(6 * inPct)) + '" height="20" rx="10" fill="#1967d2"/>' +
-            "</svg>";
-    }
-
-    function logMovement(tipo, produto, quantidade) {
-        state.movements.unshift({
-            id: uid("mov"),
-            dataHora: nowDateTimeBR(),
-            tipo,
-            produto,
-            quantidade: Math.abs(Number(quantidade) || 1),
-            usuario: state.currentUser?.nome || "Administrador"
-        });
-    }
-
-    /* ======================================================================
-       8. MÓDULO CADASTROS DE PRODUTOS (Páginas 5, 6, 7, 8)
-       ====================================================================== */
-    function renderCadastros() {
-        const subForm = $("#cadSubForm");
-        const subList = $("#cadSubList");
-        const subLocal = $("#cadSubLocal");
-
-        subForm.hidden = activeCadMode !== "form";
-        subList.hidden = !["feitos", "rascunhos", "estoque"].includes(activeCadMode);
-        subLocal.hidden = activeCadMode !== "local";
-
-        $$(".cad-action-link").forEach((btn) => {
-            const act = btn.dataset.cadAction;
-            const isActive =
-                (activeCadMode === "feitos" && act === "feitos") ||
-                (activeCadMode === "rascunhos" && act === "rascunhos") ||
-                (activeCadMode === "estoque" && act === "estoque") ||
-                (activeCadMode === "local" && act === "local") ||
-                (activeCadMode === "form" && !selectedProductId && act === "novo");
-            btn.classList.toggle("active", isActive);
-        });
-
-        if (activeCadMode === "form") {
-            populateProductSheet();
-        } else if (activeCadMode === "local") {
-            renderLocatorTable($("#locatorSearchInput").value);
-        } else {
-            renderProductsStripList();
-        }
-    }
-
-    function getSelectedProduct() {
-        return state.products.find((p) => p.id === selectedProductId) || null;
-    }
-
-    function generateBarcodeSvg(rawCode) {
-        const code = String(rawCode || "7890000000000").replace(/\s+/g, "").slice(0, 18) || "7890000000000";
-        let x = 6;
-        const bars = [];
-        for (let i = 0; i < code.length; i += 1) {
-            const charVal = code.charCodeAt(i);
-            const w1 = (charVal % 3) + 1;
-            const w2 = ((charVal >> 2) % 2) + 1;
-            bars.push('<rect x="' + x + '" y="2" width="' + w1 + '" height="30" fill="#111"/>');
-            x += w1 + 2;
-            bars.push('<rect x="' + x + '" y="2" width="' + w2 + '" height="30" fill="#111"/>');
-            x += w2 + 3;
-        }
-        return (
-            '<svg viewBox="0 0 ' + (x + 6) + ' 34" role="img" aria-label="Código de barras ' + escapeHtml(code) + '">' +
-            bars.join("") +
-            "</svg>"
-        );
-    }
-
-    function updateSheetBarcodePreview() {
-        const wrap = $("#prodBarcodeSvgWrap");
-        if (!wrap) return;
-        const val = $("#prodBarcode")?.value.trim() || "7891129255571";
-        wrap.innerHTML =
-            "<div><small style='display:block;font-size:0.72rem;color:#64748b;'>EAN / GTIN</small><strong>" +
-            escapeHtml(val) +
-            "</strong></div>" +
-            generateBarcodeSvg(val);
-    }
-
-    function populateCategorySelect(selectedCat = "") {
-        const sel = $("#prodCategory");
-        if (!sel) return;
-        const cats = state.categories.length
-            ? state.categories.map((c) => c.nome)
-            : ["Componentes e Peças"];
-        sel.innerHTML = cats
-            .map((nome) => '<option value="' + escapeHtml(nome) + '">' + escapeHtml(nome) + "</option>")
-            .join("");
-        if (selectedCat && cats.includes(selectedCat)) {
-            sel.value = selectedCat;
-        }
-    }
-
-    function populateProductSheet() {
-        const prod = getSelectedProduct();
-        populateCategorySelect(prod?.categoria || "Componentes e Peças");
-        if (!prod) {
-            $("#prodNameInput").value = "";
-            $("#prodSku").value = "";
-            $("#prodPrice").value = "";
-            $("#prodStock").value = "";
-            $("#prodPromoDay").value = "Dia";
-            $("#prodPromoPrice").value = "Preço";
-            $("#prodBarcode").value = "";
-            $("#prodSupplier").value = "";
-            $("#prodPlatform").value = "Mercado Livre";
-            $("#prodLocation").value = "Matriz - A 01 Caixa 1";
-            $("#prodShortDesc").value = "";
-            $("#prodFullDesc").value = "";
-            renderSpecBullets("");
-            updateSheetBarcodePreview();
-            return;
-        }
-
-        $("#prodNameInput").value = prod.nome;
-        $("#prodSku").value = prod.sku;
-        $("#prodPrice").value = formatBRL(prod.preco);
-        $("#prodStock").value = `${prod.estoque} produtos`;
-        $("#prodPromoDay").value = prod.promoDia || "Dia";
-        $("#prodPromoPrice").value = prod.promoPreco || "Preço";
-        $("#prodBarcode").value = prod.codBarras;
-        $("#prodSupplier").value = prod.fornecedor;
-        $("#prodPlatform").value = prod.plataforma;
-        $("#prodLocation").value = prod.localEstoque || "Matriz - A 01 Caixa 1";
-        $("#prodShortDesc").value = prod.breveDescricao;
-        $("#prodFullDesc").value = prod.descricaoCompleta;
-        renderSpecBullets(prod.descricaoCompleta);
-        updateSheetBarcodePreview();
-    }
-
-    function renderSpecBullets(rawText) {
-        const listEl = $("#prodSpecsList");
-        const lines = String(rawText || "")
-            .split("\n")
-            .map((l) => l.trim())
-            .filter(Boolean);
-
-        if (!lines.length) {
-            listEl.innerHTML = `<li style="color:#666;">Clique em "Editar ficha" para informar os detalhes técnicos do produto.</li>`;
-            return;
-        }
-
-        listEl.innerHTML = lines
-            .map((line) => {
-                const colonIdx = line.indexOf(":");
-                if (colonIdx > 0 && colonIdx < 28) {
-                    const key = escapeHtml(line.slice(0, colonIdx + 1));
-                    const rest = escapeHtml(line.slice(colonIdx + 1));
-                    return `<li><strong>${key}</strong>${rest}</li>`;
-                }
-                return `<li>${escapeHtml(line)}</li>`;
-            })
-            .join("");
-    }
-
-    function saveProductFromSheet(targetStatus = "feito") {
-        const nome = $("#prodNameInput").value.trim();
-        const sku = $("#prodSku").value.trim();
-
-        if (!nome || !sku) {
-            showToast("Informe ao menos o Nome do produto e o SKU.");
-            return;
-        }
-
-        const preco = parseBRL($("#prodPrice").value);
-        const estoque = parseStockInt($("#prodStock").value);
-        const existing = getSelectedProduct();
-
-        const payload = {
-            id: existing ? existing.id : uid("prod"),
-            status: targetStatus,
-            nome,
-            nomeCurto: nome.length > 28 ? nome.slice(0, 26).trim() : nome,
-            sku,
-            preco,
-            estoque,
-            promoDia: $("#prodPromoDay").value.trim() || "Dia",
-            promoPreco: $("#prodPromoPrice").value.trim() || "Preço",
-            codBarras: $("#prodBarcode").value.trim() || "7890000000000",
-            codBarrasAlt: existing?.codBarrasAlt || "",
-            fornecedor: $("#prodSupplier").value.trim() || "Fornecedor Padrão",
-            plataforma: $("#prodPlatform").value.trim() || "Mercado Livre",
-            categoria: $("#prodCategory")?.value || "Componentes e Peças",
-            localEstoque: $("#prodLocation")?.value.trim() || existing?.localEstoque || "Matriz - A 01 Caixa 1",
-            imagemUrl: existing?.imagemUrl || "img/logo.png",
-            breveDescricao: $("#prodShortDesc").value.trim(),
-            descricaoCompleta: $("#prodFullDesc").value.trim()
-        };
-
-        if (existing) {
-            const diff = estoque - (Number(existing.estoque) || 0);
-            if (diff !== 0 && targetStatus === "feito") {
-                logMovement(diff > 0 ? "entrada" : "saida", nome, Math.abs(diff));
-            }
-            const idx = state.products.findIndex((p) => p.id === existing.id);
-            state.products[idx] = payload;
-        } else {
-            state.products.unshift(payload);
-            if (estoque > 0 && targetStatus === "feito") {
-                logMovement("entrada", nome, estoque);
-            }
-        }
-
-        selectedProductId = payload.id;
-        saveState();
-        populateProductSheet();
-        showToast(targetStatus === "rascunho" ? "Rascunho salvo com sucesso." : "Produto salvo no estoque com sucesso.");
-    }
-
-    function renderProductsStripList() {
-        const heading = $("#cadListHeading");
-        const container = $("#registeredProductsList");
-
-        let items = state.products;
-        if (activeCadMode === "feitos" || activeCadMode === "estoque") {
-            items = state.products.filter((p) => p.status === "feito");
-            heading.textContent = activeCadMode === "estoque" ? "AJUSTE RÁPIDO DE ESTOQUE" : "PRODUTOS CADASTRADOS";
-        } else if (activeCadMode === "rascunhos") {
-            items = state.products.filter((p) => p.status === "rascunho");
-            heading.textContent = "RASCUNHOS DE PRODUTOS";
-        }
-
-        const listQuery = ($("#cadListFilterInput")?.value || "").trim().toLowerCase();
-        if (listQuery) {
-            items = items.filter(
-                (p) =>
-                    p.nome.toLowerCase().includes(listQuery) ||
-                    p.sku.toLowerCase().includes(listQuery) ||
-                    (p.fornecedor || "").toLowerCase().includes(listQuery)
-            );
-        }
-
-        const sortMode = $("#cadListSortSelect")?.value || "padrao";
-        items = [...items];
-        if (sortMode === "az") items.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-        if (sortMode === "menor-estoque") items.sort((a, b) => Number(a.estoque) - Number(b.estoque));
-        if (sortMode === "maior-preco") items.sort((a, b) => Number(b.preco) - Number(a.preco));
-
-        if (!items.length) {
-            container.innerHTML = '<p style="padding:18px;font-size:1.1rem;">Nenhum item encontrado com os filtros atuais.</p>';
-            return;
-        }
-
-        container.innerHTML = items
-            .map((prod) => {
-                const isSelected = prod.id === selectedProductId;
-                const thirdLabel = activeCadMode === "estoque" ? "Estoque:" : "Preço:";
-                const thirdVal = activeCadMode === "estoque"
-                    ? `<span>${prod.estoque} un.</span>
-                       <span class="stock-quick-btns">
-                           <button type="button" class="stock-step-btn minus" data-stock-delta="-1" data-prod-id="${prod.id}" title="Saída de 1 un.">-1</button>
-                           <button type="button" class="stock-step-btn" data-stock-delta="1" data-prod-id="${prod.id}" title="Entrada de 1 un.">+1</button>
-                           <button type="button" class="stock-step-btn" data-stock-delta="10" data-prod-id="${prod.id}" title="Entrada de 10 un.">+10</button>
-                       </span>`
-                    : '<span>' + formatBRL(prod.preco) + '</span><span class="stock-level-tag ' + (Number(prod.estoque) < 20 ? "low" : "ok") + '">' + prod.estoque + " un.</span>";
-
-                return `
-                    <article class="prod-strip-card ${isSelected ? "selected" : ""}" data-select-prod="${prod.id}" role="listitem" tabindex="0" title="Clique para selecionar ou clique duas vezes para abrir a ficha">
-                        <div class="prod-strip-head">
-                            <div class="prod-strip-cell">Produto:</div>
-                            <div class="prod-strip-cell">SKU:</div>
-                            <div class="prod-strip-cell">${thirdLabel}</div>
-                        </div>
-                        <div class="prod-strip-vals">
-                            <div class="prod-strip-cell">
-                                <span>${escapeHtml(prod.nomeCurto || prod.nome)}</span>
-                                <button type="button" class="tiny-edit-btn" data-open-prod="${prod.id}">Abrir</button>
-                            </div>
-                            <div class="prod-strip-cell">${escapeHtml(prod.sku)}</div>
-                            <div class="prod-strip-cell">${thirdVal}</div>
-                        </div>
-                    </article>
-                `;
-            })
-            .join("");
-    }
-
-    function renderLocatorTable(queryRaw = "") {
-        const q = queryRaw.trim().toLowerCase();
-        const matches = state.products.filter((p) => {
-            if (!q) return true;
-            return (
-                p.sku.toLowerCase().includes(q) ||
-                p.nome.toLowerCase().includes(q) ||
-                p.codBarras.toLowerCase().includes(q) ||
-                (p.codBarrasAlt && p.codBarrasAlt.toLowerCase().includes(q)) ||
-                p.localEstoque.toLowerCase().includes(q)
-            );
-        });
-
-        const activeCorridors = new Set(
-            matches
-                .map((p) => {
-                    const m = String(p.localEstoque).match(/Matriz\s*-\s*([A-D])/i);
-                    return m ? m[1].toUpperCase() : "";
-                })
-                .filter(Boolean)
-        );
-        $$(".corridor-chip").forEach((chip) => {
-            const c = chip.dataset.corridor;
-            chip.classList.toggle("active", Boolean(c) && activeCorridors.has(c));
-        });
-
-        const tbody = $("#locatorTableBody");
-        if (!matches.length) {
-            tbody.innerHTML = `<tr><td colspan="3">Nenhum produto localizado para "${escapeHtml(queryRaw)}".</td></tr>`;
-            return;
-        }
-
-        tbody.innerHTML = matches
-            .map((p) => {
-                // Exibe o código alternativo fiel à Página 8 quando buscando W11225557
-                const barcodeShown = p.sku === "W11225557" && p.codBarrasAlt ? p.codBarrasAlt : p.codBarras;
-                return `
-                    <tr>
-                        <td>${escapeHtml(p.nome)}</td>
-                        <td>${escapeHtml(barcodeShown)}</td>
-                        <td>${escapeHtml(p.localEstoque)}</td>
-                    </tr>
-                `;
-            })
-            .join("");
-    }
-
-    function handleCadBottomAction(action) {
-        if (action === "feitos" || action === "rascunhos" || action === "estoque" || action === "local") {
-            activeCadMode = action;
-            renderCadastros();
-            return;
-        }
-
-        if (action === "novo") {
-            selectedProductId = null;
-            activeCadMode = "form";
-            renderCadastros();
-            $("#prodNameInput").focus();
-            return;
-        }
-
-        if (action === "clipe") {
-            const prod = getSelectedProduct();
-            if (!prod) {
-                showToast("Selecione um produto primeiro para copiar a ficha.");
-                return;
-            }
-            const clipText = `${prod.nome} | SKU: ${prod.sku} | ${formatBRL(prod.preco)} | Local: ${prod.localEstoque}`;
-            if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(clipText).catch(() => {});
-            }
-            showToast(`Ficha de ${prod.sku} copiada para a área de transferência.`);
-            return;
-        }
-
-        if (action === "excluir") {
-            if (!getSelectedProduct()) {
-                showToast("Nenhum produto selecionado para exclusão.");
-                return;
-            }
-            $("#deleteProductModal").hidden = false;
-            return;
-        }
-
-        if (action === "ajuda") {
-            const prod = getSelectedProduct();
-            navigateTo("suporte");
-            if (prod) {
-                $("#supportMessage").value = `Solicito suporte referente ao produto SKU ${prod.sku} (${prod.nome}).`;
-            }
-        }
-    }
-
-    function confirmDeleteSelectedProduct() {
-        const prod = getSelectedProduct();
-        $("#deleteProductModal").hidden = true;
-        if (!prod) return;
-
-        if (Number(prod.estoque) > 0 && prod.status === "feito") {
-            logMovement("saida", prod.nomeCurto || prod.nome, prod.estoque);
-        }
-
-        state.products = state.products.filter((p) => p.id !== prod.id);
-        selectedProductId = state.products[0]?.id || null;
-        saveState();
-        renderCadastros();
-        showToast("Produto excluído do estoque.");
-    }
-
-    /* ======================================================================
-       9. MÓDULO SEPARAÇÃO E DADOS DA NOTA (Páginas 9 a 17)
-       ====================================================================== */
-    function renderSeparacao() {
-        $("#sepSubList").hidden = false;
-        $("#sepSubDetail").hidden = true;
-        updateSeparacaoCounters();
-        renderSeparacaoOrdersList($("#sepSearchInput").value);
-    }
-
-    function updateSeparacaoCounters() {
-        const countWait = state.orders.filter((o) => o.status === "aguardando").length;
-        const countSep = state.orders.filter((o) => o.status === "separado").length;
-        const countReady = state.orders.filter((o) => o.status === "pronto").length;
-
-        $("#countEmSeparacao").textContent = countWait;
-        $("#countSeparado").textContent = countSep;
-        $("#countProntoEnvio").textContent = countReady;
-
-        $$(".sep-counter-tab").forEach((tab) => {
-            const active = tab.dataset.sepFilter === activeSepFilter;
-            tab.classList.toggle("active", active);
-            tab.setAttribute("aria-selected", active ? "true" : "false");
-        });
-    }
-
-    function renderSeparacaoOrdersList(searchRaw = "") {
-        const query = searchRaw.trim().toLowerCase();
-        const overlay = $("#sepClientOverlay");
-
-        // Se pesquisar por destinatário/código (ex: "Havan", "I0159", "Tampa"), mostra o painel superior fiel à Página 10
-        if (query.length >= 2) {
-            const clientMatches = state.orders.filter(
-                (o) =>
-                    o.destinatario.toLowerCase().includes(query) ||
-                    o.clienteCurto.toLowerCase().includes(query) ||
-                    o.codigoInterno.toLowerCase().includes(query) ||
-                    o.items.some((i) => i.produto.toLowerCase().includes(query) || i.sku.toLowerCase().includes(query))
-            );
-
-            if (clientMatches.length) {
-                const first = clientMatches[0];
-                $("#overlayClientTitle").textContent = first.clienteCurto || first.destinatario;
-                $("#overlayClientBody").innerHTML = clientMatches
-                    .map((ord) => {
-                        const firstItem = ord.items[0] || { produtoCurto: "Item", estoqueCliente: 0 };
-                        return `
-                            <tr data-open-order="${ord.id}" title="Clique para abrir Dados da Nota">
-                                <td>${escapeHtml(ord.codigoInterno)}</td>
-                                <td>${escapeHtml(firstItem.produtoCurto || firstItem.produto)}</td>
-                                <td>${escapeHtml(ord.categoriaItem)}</td>
-                                <td style="text-align:right;">${Number(firstItem.estoqueCliente || firstItem.quantidade)}</td>
-                                <td>${escapeHtml(ord.localizacaoCurta)}</td>
-                                <td>${escapeHtml(ord.dataEntrada)}</td>
-                                <td>Ativo</td>
-                            </tr>
-                        `;
-                    })
-                    .join("");
-                overlay.hidden = false;
-            } else {
-                overlay.hidden = true;
-            }
-        } else {
-            overlay.hidden = true;
-        }
-
-        const carrierFilter = $("#sepCarrierFilter")?.value || "";
-        const filtered = state.orders.filter((o) => {
-            if (carrierFilter && o.transportadora !== carrierFilter) return false;
-            const matchesTab = o.status === activeSepFilter;
-            if (!query) return matchesTab;
-            return (
-                o.numeroPedido.toLowerCase().includes(query) ||
-                o.numeroNota.toLowerCase().includes(query) ||
-                o.destinatario.toLowerCase().includes(query) ||
-                o.transportadora.toLowerCase().includes(query)
-            );
-        });
-
-        const listEl = $("#sepOrdersList");
-        if (!filtered.length) {
-            listEl.innerHTML = `<p style="padding:26px;text-align:center;color:var(--text-muted);">Nenhum pedido neste estágio.</p>`;
-            return;
-        }
-
-        listEl.innerHTML = filtered
-            .map(
-                (ord) => `
-                <div class="sep-order-row" data-open-order="${ord.id}" role="button" tabindex="0">
-                    <div>&#9776;</div>
-                    <div class="sep-order-cell">
-                        <small>N&deg; Pedido</small>
-                        <strong>${escapeHtml(ord.numeroPedido)}</strong>
-                    </div>
-                    <div class="sep-order-cell">
-                        <small>Data</small>
-                        <strong>${escapeHtml(ord.dataPedido)}</strong>
-                    </div>
-                    <div class="sep-order-cell">
-                        <small>Transportadora</small>
-                        <strong>${escapeHtml(ord.transportadora)}</strong>
-                    </div>
-                </div>
+  });
+
+  salvarBanco();
+  mostrarAviso("Pedido separado com sucesso.");
+  renderizarDadosNota();
+}
+
+function renderizarVendas() {
+  const opcoesProdutos = banco.produtos
+    .map((p) => `<option value="${p.id}">${p.nome} (${p.estoque} un. - ${formatarMoeda(p.preco)})</option>`)
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Vendas</h1>
+
+    <div class="caixa" style="margin-bottom: 20px;">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Registrar Nova Venda</h2>
+      <form onsubmit="registrarVenda(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+        <div class="campo-grupo">
+          <label>Cliente</label>
+          <input id="venda-cliente" class="campo" required placeholder="Nome do cliente" />
+        </div>
+        <div class="campo-grupo">
+          <label>Produto</label>
+          <select id="venda-produto" class="campo">${opcoesProdutos}</select>
+        </div>
+        <div class="campo-grupo">
+          <label>Quantidade</label>
+          <input id="venda-qtd" type="number" min="1" class="campo" value="1" required />
+        </div>
+        <button type="submit" class="btn-azul">Confirmar Venda</button>
+      </form>
+    </div>
+
+    <div class="caixa">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Pedidos de Venda</h2>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>N° Pedido</th>
+              <th>Cliente</th>
+              <th>Data</th>
+              <th>Transportadora</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${banco.pedidos
+              .map(
+                (p) => `
+              <tr>
+                <td>#${p.numeroPedido}</td>
+                <td>${p.cliente}</td>
+                <td>${p.dataPedido}</td>
+                <td>${p.transportadora}</td>
+                <td>${p.statusSep}</td>
+              </tr>
             `
-            )
-            .join("");
-    }
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
 
-    function openOrderDetail(orderId) {
-        const order = state.orders.find((o) => o.id === orderId);
-        if (!order) return;
+function registrarVenda(event) {
+  event.preventDefault();
+  const cliente = document.getElementById("venda-cliente").value.trim();
+  const prodId = Number(document.getElementById("venda-produto").value);
+  const qtd = parseInt(document.getElementById("venda-qtd").value) || 1;
+  const prod = banco.produtos.find((p) => p.id === prodId);
 
-        selectedOrderId = order.id;
-        selectedOrderItemId = order.items[0]?.id || null;
+  if (!prod || prod.estoque < qtd) {
+    mostrarAviso("Quantidade indisponível em estoque!");
+    return;
+  }
 
-        $("#sepSubList").hidden = true;
-        $("#sepSubDetail").hidden = false;
-        closeAllTransientOverlays();
+  prod.estoque -= qtd;
 
-        renderOrderDetail();
-    }
+  banco.pedidos.unshift({
+    id: Date.now(),
+    numeroPedido: String(Math.floor(1500 + Math.random() * 400)),
+    numeroNota: String(Math.floor(2500 + Math.random() * 400)),
+    cliente: cliente,
+    codigoInterno: prod.sku,
+    categoria: "Venda Direta",
+    quantidade: qtd,
+    localizacao: prod.local,
+    entrada: "09/06/2026",
+    dataPedido: "09/06/2026",
+    dataEmissao: "09/06/2026",
+    transportadora: "Transportadora Rápida",
+    volumes: 1,
+    statusSep: "Em separação",
+    statusAtivo: "Ativo",
+    itensNota: [{ produto: prod.nome, sku: prod.sku, quantidade: qtd, transportadora: "Transportadora Rápida" }]
+  });
 
-    function renderOrderDetail() {
-        const order = state.orders.find((o) => o.id === selectedOrderId);
-        if (!order) {
-            renderSeparacao();
-            return;
-        }
+  banco.movimentacoes.unshift({
+    dataHora: dataHoraAtual(),
+    tipo: "Saída",
+    produto: prod.nome,
+    quantidade: `-${qtd} un.`,
+    usuario: banco.usuarioLogado ? banco.usuarioLogado.nome : "Administrador"
+  });
 
-        const badge = $("#notaStatusBadge");
-        const badgeText = $("#notaStatusText");
-        badge.className = "nota-status-pill";
-        if (order.status === "aguardando") {
-            badge.classList.add("status-waiting");
-            badgeText.textContent = "aguardando separação";
-        } else if (order.status === "separado") {
-            badge.classList.add("status-separated");
-            badgeText.textContent = "pedido separado";
-        } else {
-            badge.classList.add("status-ready");
-            badgeText.textContent = "pronto para envio";
-        }
+  salvarBanco();
+  mostrarAviso("Venda registrada e enviada para separação!");
+  renderizarVendas();
+}
 
-        $("#notaRecipient").textContent = order.destinatario;
-        $("#notaNumber").textContent = order.numeroNota;
-        $("#notaDate").textContent = order.dataEmissao;
-        if ($("#notaObsInput")) {
-            $("#notaObsInput").value = order.observacao || "";
-        }
+function renderizarExpedicao() {
+  const linhas = banco.pedidos
+    .map(
+      (p) => `
+      <tr>
+        <td>#${p.numeroPedido}</td>
+        <td>${p.numeroNota}</td>
+        <td>${p.cliente}</td>
+        <td>${p.transportadora}</td>
+        <td>${p.volumes} vol.</td>
+        <td><strong>${p.statusSep}</strong></td>
+        <td>
+          ${
+            p.statusSep !== "Pronto para envio"
+              ? `<button type="button" class="btn-azul" onclick="marcarProntoEnvio(${p.id})">Liberar Envio</button>`
+              : `<span style="color: #66bb6a;">Liberado</span>`
+          }
+        </td>
+      </tr>
+    `
+    )
+    .join("");
 
-        const checkedCount = order.items.filter((it) => it.conferido).length;
-        const scanProg = $("#notaScanProgress");
-        if (scanProg) {
-            scanProg.textContent = checkedCount + "/" + order.items.length + " conferidos";
-            scanProg.classList.toggle("done", order.items.length > 0 && checkedCount === order.items.length);
-        }
+  document.getElementById("area-dinamica").innerHTML = `
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Expedição</h1>
+    <div class="caixa">
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>N° Pedido</th>
+              <th>Nota Fiscal</th>
+              <th>Destinatário</th>
+              <th>Transportadora</th>
+              <th>Volumes</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhas}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
 
-        const tbody = $("#notaItemsBody");
-        if (!order.items.length) {
-            tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;">Todos os itens foram removidos desta separação.</td></tr>`;
-            return;
-        }
+function marcarProntoEnvio(id) {
+  const pedido = banco.pedidos.find((p) => p.id === id);
+  if (pedido) {
+    pedido.statusSep = "Pronto para envio";
+    salvarBanco();
+    mostrarAviso("Pedido marcado como Pronto para envio!");
+    renderizarExpedicao();
+  }
+}
 
-        tbody.innerHTML = order.items
-            .map(
-                (item) => `
-                <tr>
-                    <td class="col-menu-icon">
-                        <button type="button" class="item-menu-trigger" data-item-menu="${item.id}" aria-label="Ações do item">&#9776;</button>
-                    </td>
-                    <td>${escapeHtml(item.produto)} ${item.conferido ? '<span class="scan-status-pill done" style="margin-left:6px;">&#10003; Conferido</span>' : ""}</td>
-                    <td>${escapeHtml(item.sku)}</td>
-                    <td>${Number(item.quantidade)} Un${order.volumes > 1 ? ` (${order.volumes} vol.)` : ""}</td>
-                    <td>${escapeHtml(item.transportadora || order.transportadora)}</td>
-                </tr>
+function renderizarSuporte() {
+  document.getElementById("area-dinamica").innerHTML = `
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Suporte Técnico</h1>
+
+    <div class="caixa" style="margin-bottom: 20px;">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Abrir Chamado de Suporte</h2>
+      <form onsubmit="enviarChamadoSuporte(event)">
+        <div class="campo-grupo" style="margin-bottom: 10px;">
+          <label>Assunto</label>
+          <input id="sup-assunto" class="campo" required placeholder="Descreva o assunto..." />
+        </div>
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>Mensagem</label>
+          <textarea id="sup-msg" class="campo" rows="3" required placeholder="Explique sua dúvida ou problema..."></textarea>
+        </div>
+        <button type="submit" class="btn-azul">Enviar Chamado</button>
+      </form>
+    </div>
+
+    <div class="caixa">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Chamados Registrados</h2>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Protocolo</th>
+              <th>Assunto</th>
+              <th>Data</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${banco.chamadosSuporte
+              .map(
+                (c) => `
+              <tr>
+                <td>${c.protocolo}</td>
+                <td>${c.assunto}</td>
+                <td>${c.data}</td>
+                <td>${c.status}</td>
+              </tr>
             `
-            )
-            .join("");
-    }
-
-    function handleNotaMenuAction(action) {
-        const order = state.orders.find((o) => o.id === selectedOrderId);
-        if (!order) return;
-
-        $$(".context-menu-item").forEach((btn) => {
-            btn.classList.toggle("active", btn.dataset.notaAction === action);
-        });
-
-        if (action === "separar") {
-            $("#notaItemMenu").hidden = true;
-            $("#notaConfirmRemoveBox").hidden = true;
-            $("#notaVolumesBox").hidden = true;
-
-            if (order.status === "aguardando") {
-                order.status = "separado";
-                order.items.forEach((it) => {
-                    const prod = state.products.find((p) => p.sku === it.sku);
-                    if (prod) {
-                        prod.estoque = Math.max(0, (Number(prod.estoque) || 0) - Number(it.quantidade));
-                    }
-                    logMovement("saida", it.produto, it.quantidade);
-                });
-                saveState();
-            }
-
-            renderOrderDetail();
-            showToast("Pedido separado com sucesso.");
-            return;
-        }
-
-        if (action === "volumes") {
-            $("#notaConfirmRemoveBox").hidden = true;
-            $("#notaVolumesBox").hidden = false;
-            $("#notaVolumesInput").value = order.volumes || 1;
-            $("#notaVolumesInput").focus();
-            return;
-        }
-
-        if (action === "remover") {
-            $("#notaVolumesBox").hidden = true;
-            $("#notaConfirmRemoveBox").hidden = false;
-        }
-    }
-
-    function confirmUpdateVolumes() {
-        const order = state.orders.find((o) => o.id === selectedOrderId);
-        if (!order) return;
-
-        const vols = parseInt($("#notaVolumesInput").value, 10);
-        if (!Number.isFinite(vols) || vols < 1) {
-            showToast("Informe uma quantidade válida de volumes (mínimo 1).");
-            return;
-        }
-
-        order.volumes = vols;
-        saveState();
-        closeAllTransientOverlays();
-        renderOrderDetail();
-        showToast(`Volumes atualizados para ${vols}.`);
-    }
-
-    function confirmRemoveItemFromSeparation() {
-        const order = state.orders.find((o) => o.id === selectedOrderId);
-        if (!order) return;
-
-        order.items = order.items.filter((i) => i.id !== selectedOrderItemId);
-        if (!order.items.length) {
-            state.orders = state.orders.filter((o) => o.id !== order.id);
-            saveState();
-            closeAllTransientOverlays();
-            renderSeparacao();
-            showToast("Item e nota removidos da fila de separação.");
-            return;
-        }
-
-        saveState();
-        closeAllTransientOverlays();
-        renderOrderDetail();
-        showToast("Item removido da separação.");
-    }
-
-    /* ======================================================================
-       10. MÓDULOS OPERACIONAIS INTEGRADOS (Vendas, Expedição e Suporte)
-       ====================================================================== */
-    function updateSaleTotalPreview() {
-        const prodId = $("#saleProductSelect")?.value;
-        const qty = Math.max(1, parseInt($("#saleQty")?.value, 10) || 1);
-        const prod = state.products.find((p) => p.id === prodId);
-        const el = $("#saleLiveTotal");
-        if (!el) return;
-        const subtotal = prod ? (Number(prod.preco) || 0) * qty : 0;
-        el.innerHTML = "Subtotal estimado: <strong>" + formatBRL(subtotal) + "</strong>";
-    }
-
-    function renderVendas() {
-        const select = $("#saleProductSelect");
-        const available = state.products.filter((p) => p.status === "feito");
-        select.innerHTML = available
-            .map(
-                (p) =>
-                    `<option value="${p.id}">${escapeHtml(p.nomeCurto || p.nome)} (${escapeHtml(p.sku)}) — ${p.estoque} un.</option>`
-            )
-            .join("");
-
-        updateSaleTotalPreview();
-        const tbody = $("#salesHistoryBody");
-        tbody.innerHTML = state.orders
-            .map((o) => {
-                const first = o.items[0] || { sku: "-", quantidade: 0 };
-                return `
-                    <tr>
-                        <td>#${escapeHtml(o.numeroNota)}</td>
-                        <td>${escapeHtml(o.destinatario)}</td>
-                        <td>${escapeHtml(first.sku)}</td>
-                        <td>${Number(first.quantidade)} un.</td>
-                        <td>${escapeHtml(o.status)}</td>
-                    </tr>
-                `;
-            })
-            .join("");
-    }
-
-    function handleNewSaleSubmit(event) {
-        event.preventDefault();
-        const destinatario = $("#saleRecipient").value.trim();
-        const prodId = $("#saleProductSelect").value;
-        const qty = parseInt($("#saleQty").value, 10) || 1;
-        const carrier = $("#saleCarrier").value;
-
-        const prod = state.products.find((p) => p.id === prodId);
-        if (!destinatario || !prod) {
-            showToast("Preencha o destinatário e escolha um produto válido.");
-            return;
-        }
-        if (qty > Number(prod.estoque)) {
-            showToast("Quantidade solicitada supera o saldo disponível (" + prod.estoque + " un.).");
-            return;
-        }
-
-        const nextOrderNum = String(1386 + state.orders.length);
-        const nextNotaNum = String(1352 + state.orders.length);
-
-        state.orders.unshift({
-            id: uid("ord"),
-            numeroPedido: nextOrderNum,
-            numeroNota: nextNotaNum,
-            destinatario,
-            clienteCurto: destinatario.split(/[.\s]/)[0],
-            codigoInterno: `I0${160 + state.orders.length}`,
-            categoriaItem: "Reposição / Peças",
-            localizacaoCurta: prod.localEstoque.slice(0, 12),
-            dataEntrada: todayBR(),
-            dataPedido: todayBR(),
-            dataEmissao: todayBR(),
-            transportadora: carrier,
-            status: "aguardando",
-            volumes: 1,
-            items: [
-                {
-                    id: uid("item"),
-                    produto: prod.nome,
-                    produtoCurto: prod.nomeCurto,
-                    sku: prod.sku,
-                    quantidade: qty,
-                    estoqueCliente: prod.estoque,
-                    transportadora: carrier
-                }
-            ]
-        });
-
-        saveState();
-        $("#saleRecipient").value = "";
-        renderVendas();
-        showToast(`Nota #${nextNotaNum} enviada para a fila de Separação.`);
-    }
-
-    function renderExpedicao() {
-        const tbody = $("#expedicaoTableBody");
-        if (!state.orders.length) {
-            tbody.innerHTML = '<tr><td colspan="7">Nenhum pedido disponível para expedição.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = state.orders
-            .map((ord) => {
-                let stageLabel = "Aguardando separação";
-                let actionBtn = `<button type="button" class="tiny-edit-btn" data-exp-open="${ord.id}">Ir p/ Separação</button>`;
-
-                if (ord.status === "separado") {
-                    stageLabel = "Separado (Conferido)";
-                    actionBtn = `<button type="button" class="btn-outline-blue" style="padding:4px 10px;font-size:0.8rem;" data-exp-ready="${ord.id}">Liberar Envio</button>`;
-                } else if (ord.status === "pronto") {
-                    stageLabel = "Pronto para envio";
-                    actionBtn = '<div style="display:flex;gap:8px;align-items:center;"><span style="color:#8ce93a;font-weight:700;">Liberada &#10003;</span><button type="button" class="tiny-edit-btn" data-exp-label="' + ord.id + '">Etiqueta</button></div>';
-                }
-
-                return `
-                    <tr>
-                        <td>#${escapeHtml(ord.numeroNota)}</td>
-                        <td>${escapeHtml(ord.destinatario)}</td>
-                        <td>${Number(ord.volumes || 1)} vol.</td>
-                        <td>${escapeHtml(ord.transportadora)}</td>
-                        <td><code>${escapeHtml(ord.rastreio || "Aguardando")}</code></td>
-                        <td>${stageLabel}</td>
-                        <td>${actionBtn}</td>
-                    </tr>
-                `;
-            })
-            .join("");
-    }
-
-    function renderSuporte() {
-        const filterVal = $("#supportStatusFilter")?.value || "todos";
-        const filtered = state.tickets.filter((t) => {
-            const st = t.status || "aberto";
-            if (filterVal === "todos") return true;
-            return st === filterVal;
-        });
-        const list = $("#supportTicketsList");
-        if (!filtered.length) {
-            list.innerHTML = '<li class="ticket-item"><p>Nenhum chamado encontrado neste filtro.</p></li>';
-            return;
-        }
-        list.innerHTML = filtered
-            .map((t) => {
-                const isDone = t.status === "resolvido";
-                const prio = t.prioridade || "Normal";
-                return (
-                    '<li class="ticket-item ' + (isDone ? "resolved" : "") + '">' +
-                        '<div class="ticket-head-row">' +
-                            "<small>" + escapeHtml(t.setor) + " &bull; " + escapeHtml(t.autor) + " às " + escapeHtml(t.horario) + "</small>" +
-                            '<span class="prio-badge ' + escapeHtml(prio) + '">' + escapeHtml(prio) + "</span>" +
-                        "</div>" +
-                        "<p>" + escapeHtml(t.mensagem) + "</p>" +
-                        (!isDone
-                            ? '<div style="margin-top:8px;"><button type="button" class="tiny-edit-btn" data-resolve-ticket="' + t.id + '">Marcar como resolvido</button></div>'
-                            : '<small style="color:#8ce93a;">&#10003; Resolvido</small>') +
-                    "</li>"
-                );
-            })
-            .join("");
-    }
-
-    function handleSupportSubmit(event) {
-        event.preventDefault();
-        const msg = $("#supportMessage").value.trim();
-        if (!msg) return;
-
-        state.tickets.unshift({
-            id: uid("tkt"),
-            setor: $("#supportTopic").value,
-            prioridade: $("#supportPriority")?.value || "Normal",
-            status: "aberto",
-            mensagem: msg,
-            autor: `${state.currentUser?.nome || "Usuário"} (${state.currentUser?.cargo || "Equipe"})`,
-            horario: nowTimeHHMM()
-        });
-
-        saveState();
-        $("#supportMessage").value = "";
-        renderSuporte();
-        showToast("Chamado registrado junto à equipe de suporte.");
-    }
-
-    /* ======================================================================
-       11. MÓDULO CONFIGURAÇÕES E SUB-TELAS (Páginas 18 a 25)
-       ====================================================================== */
-    function openConfigSubView(subName) {
-        if (subName !== "home" && !isManagerRole()) {
-            showToast("Apenas Gerentes podem acessar configurações avançadas.");
-            return;
-        }
-
-        const subViews = {
-            home: "#cfgSubHome",
-            users: "#cfgSubUsers",
-            userAdd: "#cfgSubUserAdd",
-            history: "#cfgSubHistory",
-            categories: "#cfgSubCategories",
-            categoryAdd: "#cfgSubCategoryAdd"
-        };
-
-        Object.entries(subViews).forEach(([key, sel]) => {
-            $(sel).hidden = key !== subName;
-        });
-
-        closeAllTransientOverlays();
-
-        if (subName === "home") renderConfigHome();
-        if (subName === "users") renderUsersAdminTable();
-        if (subName === "userAdd") resetAddUserForm();
-        if (subName === "history") renderActivityHistory();
-        if (subName === "categories") renderCategoriesTable();
-        if (subName === "categoryAdd") resetAddCategoryBatch();
-    }
-
-    function renderConfigHome() {
-        const user = state.currentUser;
-        $("#cfgProfileName").textContent = user?.nome || "Exemplo";
-        $("#cfgProfilePassMask").textContent = "••••••••";
-
-        const manager = isManagerRole();
-        $("#cfgManagerLinks").hidden = !manager;
-        $("#cfgRestrictedNotice").hidden = manager;
-        if (!manager && user) {
-            $("#cfgRestrictedRole").textContent = user.cargo;
-        }
-    }
-
-    function renderUsersAdminTable(filterText = $("#userFilterInput")?.value || "") {
-        const q = filterText.trim().toLowerCase();
-        const list = state.users.filter((u) => {
-            if (!q) return true;
-            return (
-                u.nome.toLowerCase().includes(q) ||
-                u.email.toLowerCase().includes(q) ||
-                u.cargo.toLowerCase().includes(q)
-            );
-        });
-        const tbody = $("#usersAdminTableBody");
-        if (!list.length) {
-            tbody.innerHTML = '<tr><td colspan="4">Nenhum usuário corresponde ao filtro.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = list
-            .map(
-                (u) => `
-                <tr>
-                    <td class="col-check">
-                        <label class="custom-check-box" aria-label="Selecionar ${escapeHtml(u.nome)}">
-                            <input type="checkbox" class="user-row-check" value="${u.id}">
-                            <span class="checkmark-visual"></span>
-                        </label>
-                    </td>
-                    <td class="left-align">${escapeHtml(u.nome)}</td>
-                    <td>${escapeHtml(u.email)}</td>
-                    <td>
-                        <select class="inline-role-select" data-edit-user-role="${u.id}" aria-label="Alterar cargo de ${escapeHtml(u.nome)}">
-                            ${["Estoquista", "Assistente", "Gerente", "Supervisor", "Vendedor"]
-                                .map((c) => '<option value="' + c + '"' + (u.cargo === c ? " selected" : "") + ">" + c + "</option>")
-                                .join("")}
-                        </select>
-                    </td>
-                </tr>
-            `
-            )
-            .join("");
-    }
-
-    function evaluatePasswordStrength(pass) {
-        const val = String(pass || "");
-        if (!val) return { level: "", label: "Força da senha" };
-        let score = 0;
-        if (val.length >= 6) score += 1;
-        if (/[A-Z]/i.test(val) && /\d/.test(val)) score += 1;
-        if (val.length >= 9 || /[^A-Za-z0-9]/.test(val)) score += 1;
-        if (score <= 1) return { level: "weak", label: "Fraca" };
-        if (score === 2) return { level: "medium", label: "Boa" };
-        return { level: "strong", label: "Forte" };
-    }
-
-    function updatePasswordMeter(val) {
-        const bar = $("#passStrengthBar");
-        const txt = $("#passStrengthText");
-        if (!bar || !txt) return;
-        const { level, label } = evaluatePasswordStrength(val);
-        bar.className = "pass-strength-bar" + (level ? " " + level : "");
-        txt.textContent = label;
-    }
-
-    function resetAddUserForm() {
-        $("#addUserForm").reset();
-        $("#addUserError").hidden = true;
-        pendingNewUser = null;
-        updatePasswordMeter("");
-    }
-
-    function validateAndAskAddUser() {
-        const nome = $("#newUserName").value.trim();
-        const email = $("#newUserEmail").value.trim();
-        const telefone = $("#newUserPhone").value.trim();
-        const cargo = $("#newUserRole").value;
-        const senha = $("#newUserPass").value;
-        const confirma = $("#newUserPassConfirm").value;
-        const errEl = $("#addUserError");
-
-        if (!nome || !email || !senha) {
-            errEl.textContent = "Preencha Nome, E-mail e Senha.";
-            errEl.hidden = false;
-            return;
-        }
-        if (!email.includes("@") || !email.includes(".")) {
-            errEl.textContent = "Informe um endereço de e-mail válido.";
-            errEl.hidden = false;
-            return;
-        }
-        if (senha !== confirma) {
-            errEl.textContent = "A confirmação de senha não confere.";
-            errEl.hidden = false;
-            return;
-        }
-        if (state.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-            errEl.textContent = "Já existe um usuário cadastrado com este e-mail.";
-            errEl.hidden = false;
-            return;
-        }
-
-        errEl.hidden = true;
-        pendingNewUser = { id: uid("usr"), nome, email, telefone, cargo, senha };
-        $("#userAddConfirmText").textContent = `Você deseja adicionar o usuário (${nome})?`;
-        $("#userAddConfirmBox").hidden = false;
-    }
-
-    function confirmAddUser() {
-        if (!pendingNewUser) return;
-        state.users.push(pendingNewUser);
-        const addedName = pendingNewUser.nome;
-        pendingNewUser = null;
-        saveState();
-        openConfigSubView("users");
-        showToast(`Usuário ${addedName} adicionado com sucesso.`);
-    }
-
-    function askDeleteSelectedUsers() {
-        const checked = $$(".user-row-check:checked").map((el) => el.value);
-        if (!checked.length) {
-            showToast("Marque ao menos um usuário na lista para excluir.");
-            return;
-        }
-        if (state.currentUser && checked.includes(state.currentUser.id)) {
-            showToast("Você não pode excluir a própria conta em uso.");
-            return;
-        }
-        $("#userDeleteConfirmBox").hidden = false;
-    }
-
-    function confirmDeleteUsers() {
-        const checked = new Set($$(".user-row-check:checked").map((el) => el.value));
-        state.users = state.users.filter((u) => !checked.has(u.id));
-        saveState();
-        $("#userDeleteConfirmBox").hidden = true;
-        renderUsersAdminTable();
-        showToast("Usuário(s) removido(s) com sucesso.");
-    }
-
-    function renderActivityHistory(filterVal = $("#historyFilterInput")?.value || "") {
-        const q = filterVal.trim().toLowerCase();
-        const filtered = state.activities.filter((a) => {
-            if (!q) return true;
-            return a.nome.toLowerCase().includes(q) || a.cargo.toLowerCase().includes(q) || a.logou.includes(q);
-        });
-        const tbody = $("#activityHistoryBody");
-        if (!filtered.length) {
-            tbody.innerHTML = '<tr><td colspan="3">Nenhum registro encontrado.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = filtered
-            .map(
-                (act) => `
-                <tr>
-                    <td>${escapeHtml(act.nome)}</td>
-                    <td>${escapeHtml(act.cargo)}</td>
-                    <td>${escapeHtml(act.logou)}</td>
-                </tr>
-            `
-            )
-            .join("");
-    }
-
-    function renderCategoriesTable() {
-        const tbody = $("#categoriesTableBody");
-        tbody.innerHTML = state.categories
-            .map(
-                (cat) => `
-                <tr>
-                    <td class="col-check">
-                        <label class="custom-check-box" aria-label="Selecionar ${escapeHtml(cat.nome)}">
-                            <input type="checkbox" class="cat-row-check" value="${cat.id}">
-                            <span class="checkmark-visual"></span>
-                        </label>
-                    </td>
-                    <td class="left-align">${escapeHtml(cat.nome)}</td>
-                </tr>
-            `
-            )
-            .join("");
-    }
-
-    function askDeleteSelectedCategories() {
-        const checked = $$(".cat-row-check:checked");
-        if (!checked.length) {
-            showToast("Marque ao menos uma categoria para remover.");
-            return;
-        }
-        $("#catDeleteConfirmBox").hidden = false;
-    }
-
-    function confirmDeleteCategories() {
-        const checked = new Set($$(".cat-row-check:checked").map((el) => el.value));
-        state.categories = state.categories.filter((c) => !checked.has(c.id));
-        saveState();
-        $("#catDeleteConfirmBox").hidden = true;
-        renderCategoriesTable();
-        showToast("Categoria(s) removida(s) com sucesso.");
-    }
-
-    function resetAddCategoryBatch() {
-        const inputs = $$(".batch-cat-input");
-        const checks = $$(".batch-cat-check");
-        inputs.forEach((inp) => {
-            inp.value = "";
-        });
-        checks.forEach((chk, idx) => {
-            chk.checked = idx === 0;
-        });
-        $("#catAddConfirmBox").hidden = true;
-    }
-
-    function askAddBatchCategories() {
-        const selectedNames = getSelectedBatchCategoryNames();
-        if (!selectedNames.length) {
-            showToast("Digite o nome da categoria e marque a caixa de seleção ao lado.");
-            return;
-        }
-        $("#catAddConfirmBox").hidden = false;
-    }
-
-    function getSelectedBatchCategoryNames() {
-        const inputs = $$(".batch-cat-input");
-        const checks = $$(".batch-cat-check");
-        const names = [];
-
-        inputs.forEach((inp, idx) => {
-            const val = inp.value.trim();
-            if (val && checks[idx]?.checked) {
-                names.push(val);
-            }
-        });
-        return names;
-    }
-
-    function confirmAddBatchCategories() {
-        const names = getSelectedBatchCategoryNames();
-        if (!names.length) return;
-
-        names.forEach((nome) => {
-            if (!state.categories.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) {
-                state.categories.push({ id: uid("cat"), nome });
-            }
-        });
-
-        saveState();
-        openConfigSubView("categories");
-        showToast(`${names.length} categoria(s) adicionada(s) com sucesso.`);
-    }
-
-    /* ======================================================================
-       12. MODAL UTILITÁRIO (Perfil / Imagens do Produto / Recuperação de Senha)
-       ====================================================================== */
-    function openUtilityModal(title, innerHtml, onSubmit) {
-        $("#utilityModalTitle").textContent = title;
-        $("#utilityModalContent").innerHTML = innerHtml;
-        utilityModalHandler = onSubmit;
-        $("#utilityModal").hidden = false;
-        const firstInput = $("#utilityModalContent input");
-        if (firstInput) firstInput.focus();
-    }
-
-    function closeUtilityModal() {
-        $("#utilityModal").hidden = true;
-        utilityModalHandler = null;
-    }
-
-    function buildCmdPaletteItems(queryRaw = "") {
-        const q = queryRaw.trim().toLowerCase();
-        const items = [];
-        const screens = [
-            { label: "Ir para Painel Inicial (Bem vindo!)", sub: "Módulo", run: () => navigateTo("dashboard") },
-            { label: "Ir para Vendas e Pedidos", sub: "Módulo", mod: "vendas", run: () => navigateTo("vendas") },
-            { label: "Ir para Cadastros de Produtos", sub: "Módulo", mod: "cadastros", run: () => navigateTo("cadastros") },
-            { label: "Ir para Separação de Notas", sub: "Módulo", run: () => navigateTo("separacao") },
-            { label: "Ir para Expedição e Rastreio", sub: "Módulo", run: () => navigateTo("expedicao") },
-            { label: "Ir para Suporte e FAQ", sub: "Módulo", run: () => navigateTo("suporte") },
-            { label: "Ir para Configurações", sub: "Sistema", run: () => navigateTo("configuracoes") },
-            { label: "Alternar Tema Claro / Escuro", sub: "Preferência", run: () => applyTheme(state.theme === "dark" ? "light" : "dark") }
-        ];
-
-        screens.forEach((s) => {
-            if (s.mod && !canAccessModule(s.mod)) return;
-            if (!q || s.label.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q)) {
-                items.push(s);
-            }
-        });
-
-        if (canAccessModule("cadastros")) {
-            state.products.forEach((p) => {
-                if (!q || p.nome.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.codBarras.includes(q)) {
-                    items.push({
-                        label: p.nomeCurto || p.nome,
-                        sub: "SKU " + p.sku + " • " + p.estoque + " un.",
-                        run: () => {
-                            selectedProductId = p.id;
-                            activeCadMode = "form";
-                            navigateTo("cadastros");
-                        }
-                    });
-                }
-            });
-        }
-
-        state.orders.forEach((o) => {
-            if (!q || o.numeroNota.includes(q) || o.numeroPedido.includes(q) || o.destinatario.toLowerCase().includes(q)) {
-                items.push({
-                    label: "Nota #" + o.numeroNota + " — " + o.destinatario,
-                    sub: "Pedido " + o.numeroPedido + " (" + o.status + ")",
-                    run: () => {
-                        navigateTo("separacao");
-                        openOrderDetail(o.id);
-                    }
-                });
-            }
-        });
-
-        return items.slice(0, 10);
-    }
-
-    function renderCmdPalette(query = "") {
-        cmdCurrentItems = buildCmdPaletteItems(query);
-        cmdActiveIndex = 0;
-        const listEl = $("#cmdPaletteList");
-        if (!listEl) return;
-        if (!cmdCurrentItems.length) {
-            listEl.innerHTML = '<li style="padding:14px;color:var(--text-muted);text-align:center;">Nenhum resultado encontrado.</li>';
-            return;
-        }
-        listEl.innerHTML = cmdCurrentItems
-            .map(
-                (it, idx) =>
-                    '<li><button type="button" class="cmd-palette-item ' +
-                    (idx === cmdActiveIndex ? "active" : "") +
-                    '" data-cmd-idx="' + idx + '">' +
-                    "<span>" + escapeHtml(it.label) + "</span>" +
-                    "<small>" + escapeHtml(it.sub) + "</small>" +
-                    "</button></li>"
-            )
-            .join("");
-    }
-
-    function openCmdPalette() {
-        if (!state.currentUser) return;
-        const modal = $("#cmdPaletteModal");
-        if (!modal) return;
-        modal.hidden = false;
-        const inp = $("#cmdPaletteInput");
-        inp.value = "";
-        renderCmdPalette("");
-        inp.focus();
-    }
-
-    function closeCmdPalette() {
-        const modal = $("#cmdPaletteModal");
-        if (modal) modal.hidden = true;
-    }
-
-    /* ======================================================================
-       13. BINDING DE EVENTOS E DELEGAÇÃO
-       ====================================================================== */
-    function bindEvents() {
-        // Login & Mostrar/Ocultar senha (delegado para todos os botões de olho)
-        $("#loginForm").addEventListener("submit", handleLoginSubmit);
-        $("#loginEmail").addEventListener("input", (e) => e.target.closest(".login-input-box")?.classList.remove("invalid"));
-        $("#loginSenha").addEventListener("input", (e) => e.target.closest(".login-input-box")?.classList.remove("invalid"));
-
-        document.addEventListener("click", (e) => {
-            const togglePassBtn = e.target.closest("[data-toggle-pass]");
-            if (togglePassBtn) {
-                const input = document.getElementById(togglePassBtn.dataset.togglePass);
-                if (input) {
-                    input.type = input.type === "password" ? "text" : "password";
-                }
-                return;
-            }
-
-            const demoBtn = e.target.closest("[data-demo-email]");
-            if (demoBtn) {
-                $("#loginEmail").value = demoBtn.dataset.demoEmail;
-                $("#loginSenha").value = "123456";
-                $("#loginForm").requestSubmit();
-                return;
-            }
-
-            const movFilterBtn = e.target.closest("[data-mov-filter]");
-            if (movFilterBtn) {
-                activeMovFilter = movFilterBtn.dataset.movFilter;
-                $$(".mov-filter-pill").forEach((b) =>
-                    b.classList.toggle("active", b.dataset.movFilter === activeMovFilter)
-                );
-                renderDashboard();
-                return;
-            }
-
-            const navBtn = e.target.closest("[data-nav]");
-            if (navBtn) {
-                navigateTo(navBtn.dataset.nav);
-                return;
-            }
-
-            const profileAct = e.target.closest("[data-profile-action]");
-            if (profileAct) {
-                const act = profileAct.dataset.profileAction;
-                $("#profileDropdown").hidden = true;
-                if (act === "home") navigateTo("dashboard");
-                if (act === "switch-role") toggleDemoRole();
-                if (act === "settings") navigateTo("configuracoes");
-                if (act === "logout") logoutUser();
-                return;
-            }
-
-            const corridorBtn = e.target.closest("[data-corridor]");
-            if (corridorBtn) {
-                const c = corridorBtn.dataset.corridor;
-                $("#locatorSearchInput").value = c ? "Matriz - " + c : "";
-                renderLocatorTable($("#locatorSearchInput").value);
-                return;
-            }
-
-            const cadAct = e.target.closest("[data-cad-action]");
-            if (cadAct) {
-                handleCadBottomAction(cadAct.dataset.cadAction);
-                return;
-            }
-
-            const stockStep = e.target.closest("[data-stock-delta]");
-            if (stockStep) {
-                e.stopPropagation();
-                const prod = state.products.find((p) => p.id === stockStep.dataset.prodId);
-                const delta = parseInt(stockStep.dataset.stockDelta, 10);
-                if (prod && delta) {
-                    prod.estoque = Math.max(0, (Number(prod.estoque) || 0) + delta);
-                    logMovement(delta > 0 ? "entrada" : "saida", prod.nomeCurto || prod.nome, Math.abs(delta));
-                    saveState();
-                    renderProductsStripList();
-                }
-                return;
-            }
-
-            const openProdBtn = e.target.closest("[data-open-prod]");
-            if (openProdBtn) {
-                e.stopPropagation();
-                selectedProductId = openProdBtn.dataset.openProd;
-                activeCadMode = "form";
-                renderCadastros();
-                return;
-            }
-
-            const stripCard = e.target.closest("[data-select-prod]");
-            if (stripCard) {
-                selectedProductId = stripCard.dataset.selectProd;
-                renderProductsStripList();
-                return;
-            }
-
-            const sepTab = e.target.closest("[data-sep-filter]");
-            if (sepTab) {
-                activeSepFilter = sepTab.dataset.sepFilter;
-                updateSeparacaoCounters();
-                renderSeparacaoOrdersList($("#sepSearchInput").value);
-                return;
-            }
-
-            const orderTrigger = e.target.closest("[data-open-order]");
-            if (orderTrigger) {
-                openOrderDetail(orderTrigger.dataset.openOrder);
-                return;
-            }
-
-            const itemMenuBtn = e.target.closest("[data-item-menu]");
-            if (itemMenuBtn) {
-                e.stopPropagation();
-                selectedOrderItemId = itemMenuBtn.dataset.itemMenu;
-                const menu = $("#notaItemMenu");
-                const opening = menu.hidden;
-                closeAllTransientOverlays();
-                menu.hidden = !opening;
-                itemMenuBtn.classList.toggle("active", opening);
-                return;
-            }
-
-            const notaActBtn = e.target.closest("[data-nota-action]");
-            if (notaActBtn) {
-                handleNotaMenuAction(notaActBtn.dataset.notaAction);
-                return;
-            }
-
-            if (e.target.closest("[data-close-nota-dialog]")) {
-                closeAllTransientOverlays();
-                return;
-            }
-
-            const cfgOpen = e.target.closest("[data-cfg-open]");
-            if (cfgOpen) {
-                openConfigSubView(cfgOpen.dataset.cfgOpen);
-                return;
-            }
-
-            const cfgBack = e.target.closest("[data-cfg-back]");
-            if (cfgBack) {
-                openConfigSubView(cfgBack.dataset.cfgBack);
-                return;
-            }
-
-            const cmdItemBtn = e.target.closest("[data-cmd-idx]");
-            if (cmdItemBtn) {
-                const chosen = cmdCurrentItems[Number(cmdItemBtn.dataset.cmdIdx)];
-                closeCmdPalette();
-                if (chosen) chosen.run();
-                return;
-            }
-
-            const closePop = e.target.closest("[data-close-popover]");
-            if (closePop) {
-                document.getElementById(closePop.dataset.closePopover).hidden = true;
-                return;
-            }
-
-            const resolveBtn = e.target.closest("[data-resolve-ticket]");
-            if (resolveBtn) {
-                const tkt = state.tickets.find((t) => t.id === resolveBtn.dataset.resolveTicket);
-                if (tkt) {
-                    tkt.status = "resolvido";
-                    saveState();
-                    renderSuporte();
-                    showToast("Chamado marcado como resolvido.");
-                }
-                return;
-            }
-
-            const expLabel = e.target.closest("[data-exp-label]");
-            if (expLabel) {
-                const ord = state.orders.find((o) => o.id === expLabel.dataset.expLabel);
-                if (ord) {
-                    $("#printSheetArea").innerHTML =
-                        '<div class="print-doc-box" style="max-width:460px;">' +
-                            '<div class="print-doc-header"><div><h2>ETIQUETA DE EXPEDIÇÃO</h2><small>StockControl Logística</small></div><strong>' + escapeHtml(ord.transportadora) + "</strong></div>" +
-                            "<p><strong>Destinatário:</strong> " + escapeHtml(ord.destinatario) + "</p>" +
-                            "<p><strong>Nota Fiscal:</strong> #" + escapeHtml(ord.numeroNota) + " &bull; <strong>Pedido:</strong> " + escapeHtml(ord.numeroPedido) + "</p>" +
-                            "<p><strong>Volumes:</strong> " + Number(ord.volumes || 1) + " &bull; <strong>Rastreio:</strong> " + escapeHtml(ord.rastreio || "BR000000SC") + "</p>" +
-                            '<div style="margin-top:14px;">' + generateBarcodeSvg(ord.rastreio || ord.numeroNota) + "</div>" +
-                        "</div>";
-                    window.print();
-                }
-                return;
-            }
-
-            const expOpen = e.target.closest("[data-exp-open]");
-            if (expOpen) {
-                navigateTo("separacao");
-                openOrderDetail(expOpen.dataset.expOpen);
-                return;
-            }
-
-            const expReady = e.target.closest("[data-exp-ready]");
-            if (expReady) {
-                const ord = state.orders.find((o) => o.id === expReady.dataset.expReady);
-                if (ord) {
-                    ord.status = "pronto";
-                    ord.rastreio = ord.rastreio || ("BR" + String(Date.now()).slice(-7) + ord.numeroNota.slice(-2) + "SC");
-                    saveState();
-                    renderExpedicao();
-                    showToast("Nota #" + ord.numeroNota + " liberada! Rastreio: " + ord.rastreio);
-                }
-                return;
-            }
-
-            // Fecha dropdowns se clicar fora
-            if (!e.target.closest("#profileWidgetWrap")) {
-                $("#profileDropdown").hidden = true;
-            }
-            if (!e.target.closest("#notaItemMenu") && !e.target.closest("[data-item-menu]")) {
-                $("#notaItemMenu").hidden = true;
-            }
-        });
-
-        // Duplo clique no card de produto abre a ficha completa
-        $("#registeredProductsList").addEventListener("dblclick", (e) => {
-            const card = e.target.closest("[data-select-prod]");
-            if (card) {
-                selectedProductId = card.dataset.selectProd;
-                activeCadMode = "form";
-                renderCadastros();
-            }
-        });
-
-        // Navegação para início via Logo e botão circular ☰
-        $("#brandHomeLink").addEventListener("click", (e) => {
-            e.preventDefault();
-            navigateTo("dashboard");
-        });
-        $("#sidebarHamburger").addEventListener("click", () => navigateTo("dashboard"));
-        $("#mobileMenuBtn").addEventListener("click", () => {
-            const open = $("#sidebar").classList.toggle("mobile-open");
-            $("#mobileMenuBtn").setAttribute("aria-expanded", open ? "true" : "false");
-        });
-
-        // Menu do Avatar no canto superior direito
-        $("#profileMenuBtn").addEventListener("click", (e) => {
-            e.stopPropagation();
-            const drop = $("#profileDropdown");
-            drop.hidden = !drop.hidden;
-            $("#profileMenuBtn").setAttribute("aria-expanded", drop.hidden ? "false" : "true");
-        });
-
-        // Toast
-        $("#toastCloseBtn").addEventListener("click", () => {
-            $("#appToast").hidden = true;
-        });
-
-        // Recuperação de senha na tela de Login
-        $("#forgotPassBtn").addEventListener("click", () => {
-            openUtilityModal(
-                "Recuperar acesso",
-                `<div class="ops-field">
-                    <label for="recEmail">Informe seu e-mail corporativo</label>
-                    <input type="email" id="recEmail" placeholder="Ex: Gerente@gmail.com" value="${escapeHtml($("#loginEmail").value)}" required>
-                </div>
-                <p style="font-size:0.85rem;color:var(--text-muted);">Dica de ambiente local: todas as contas iniciais aceitam a senha <strong>123456</strong>.</p>`,
-                () => {
-                    closeUtilityModal();
-                    showToast("Instruções de redefinição enviadas para o e-mail informado.");
-                }
-            );
-        });
-
-        // Nova Movimentação Manual e Exportação CSV
-        $("#btnNewManualMov").addEventListener("click", () => {
-            const optionsHtml = state.products
-                .filter((p) => p.status === "feito")
-                .map((p) => '<option value="' + p.id + '">' + escapeHtml(p.nomeCurto || p.nome) + " (" + p.estoque + " un.)</option>")
-                .join("");
-
-            openUtilityModal(
-                "Registrar Movimentação de Estoque",
-                '<div class="ops-field">' +
-                    '<label for="manualMovProd">Produto</label>' +
-                    '<select id="manualMovProd">' + optionsHtml + "</select>" +
-                "</div>" +
-                '<div class="ops-row-2">' +
-                    '<div class="ops-field">' +
-                        '<label for="manualMovType">Tipo</label>' +
-                        '<select id="manualMovType"><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>' +
-                    "</div>" +
-                    '<div class="ops-field">' +
-                        '<label for="manualMovQty">Quantidade</label>' +
-                        '<input type="number" id="manualMovQty" min="1" value="5" required>' +
-                    "</div>" +
-                "</div>",
-                () => {
-                    const p = state.products.find((it) => it.id === $("#manualMovProd").value);
-                    const tipo = $("#manualMovType").value;
-                    const qtd = Math.max(1, parseInt($("#manualMovQty").value, 10) || 1);
-                    if (!p) return;
-                    if (tipo === "saida" && qtd > Number(p.estoque)) {
-                        showToast("Saldo insuficiente em estoque para esta saída.");
-                        return;
-                    }
-                    p.estoque = tipo === "entrada" ? Number(p.estoque) + qtd : Math.max(0, Number(p.estoque) - qtd);
-                    logMovement(tipo, p.nomeCurto || p.nome, qtd);
-                    saveState();
-                    closeUtilityModal();
-                    renderDashboard();
-                    showToast("Movimentação registrada com sucesso.");
-                }
-            );
-        });
-
-        $("#btnExportMovCsv").addEventListener("click", () => {
-            const header = ["Data/Hora", "Tipo", "Produto", "Quantidade", "Usuario"];
-            const rows = state.movements.map((m) => [
-                m.dataHora,
-                m.tipo === "entrada" ? "Entrada" : "Saida",
-                '"' + String(m.produto).replace(/"/g, '""') + '"',
-                (m.tipo === "entrada" ? "+" : "-") + m.quantidade,
-                '"' + String(m.usuario).replace(/"/g, '""') + '"'
-            ]);
-            const csv = "\uFEFF" + [header.join(";"), ...rows.map((r) => r.join(";"))].join("\n");
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "movimentacoes-stockcontrol.csv";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast("Relatório CSV exportado.");
-        });
-
-        // Buscas em tempo real
-        $("#dashboardSearch").addEventListener("input", (e) => renderDashboard(e.target.value));
-        $("#cadListFilterInput").addEventListener("input", () => renderProductsStripList());
-        $("#cadListSortSelect").addEventListener("change", () => renderProductsStripList());
-        $("#locatorSearchInput").addEventListener("input", (e) => renderLocatorTable(e.target.value));
-        $("#sepSearchInput").addEventListener("input", (e) => renderSeparacaoOrdersList(e.target.value));
-        $("#sepCarrierFilter").addEventListener("change", () => renderSeparacaoOrdersList($("#sepSearchInput").value));
-        $("#closeClientOverlayBtn").addEventListener("click", () => {
-            $("#sepClientOverlay").hidden = true;
-        });
-
-        // Busca rápida na ficha de Cadastro (Página 5)
-        $("#prodQuickSearch").addEventListener("input", (e) => {
-            const q = e.target.value.trim().toLowerCase();
-            if (q.length < 2) return;
-            const found = state.products.find(
-                (p) => p.sku.toLowerCase().includes(q) || p.nome.toLowerCase().includes(q)
-            );
-            if (found) {
-                selectedProductId = found.id;
-                populateProductSheet();
-            }
-        });
-
-        // Botões da ficha de Produto (Página 5)
-        $("#btnSaveProduct").addEventListener("click", () => saveProductFromSheet("feito"));
-        $("#btnSaveDraft").addEventListener("click", () => saveProductFromSheet("rascunho"));
-        $("#toggleEditSpecsBtn").addEventListener("click", () => {
-            const textarea = $("#prodFullDesc");
-            const list = $("#prodSpecsList");
-            const editing = textarea.hidden;
-            textarea.hidden = !editing;
-            list.hidden = editing;
-            $("#toggleEditSpecsBtn").textContent = editing ? "Ver tópicos" : "Editar ficha";
-            if (!editing) renderSpecBullets(textarea.value);
-        });
-        $("#prodBarcode").addEventListener("input", updateSheetBarcodePreview);
-        $("#prodFullDesc").addEventListener("input", (e) => renderSpecBullets(e.target.value));
-
-        $("#btnProductImages").addEventListener("click", () => {
-            const prod = getSelectedProduct();
-            const currentImg = prod?.imagemUrl || "img/logo.png";
-            openUtilityModal(
-                "Imagens do Produto",
-                '<img id="modalImgPreviewEl" src="' + escapeHtml(currentImg) + '" alt="Prévia do produto" class="preview-prod-img" onerror="this.src=\'img/logo.png\'">' +
-                '<div class="ops-field">' +
-                    '<label for="modalImgFile">Enviar imagem do computador</label>' +
-                    '<input type="file" id="modalImgFile" accept="image/*">' +
-                "</div>" +
-                '<div class="ops-field">' +
-                    '<label for="modalImgUrl">Ou informe URL / caminho</label>' +
-                    '<input type="text" id="modalImgUrl" value="' + escapeHtml(currentImg) + '" placeholder="https://...">' +
-                "</div>",
-                () => {
-                    const url = $("#modalImgUrl").value.trim() || "img/logo.png";
-                    if (prod) {
-                        prod.imagemUrl = url;
-                        saveState();
-                    }
-                    closeUtilityModal();
-                    showToast("Imagem do produto atualizada.");
-                }
-            );
-            const fileInput = $("#modalImgFile");
-            if (fileInput) {
-                fileInput.addEventListener("change", () => {
-                    const file = fileInput.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        const dataUrl = String(reader.result || "");
-                        $("#modalImgUrl").value = dataUrl;
-                        $("#modalImgPreviewEl").src = dataUrl;
-                    };
-                    reader.readAsDataURL(file);
-                });
-            }
-        });
-
-        // Cards de KPI clicáveis no Dashboard
-        $("#kpiCardStock").addEventListener("click", () => {
-            if (isManagerRole()) {
-                activeCadMode = "feitos";
-                navigateTo("cadastros");
-            } else {
-                navigateTo("separacao");
-            }
-        });
-        $("#kpiCardLow").addEventListener("click", () => {
-            if (canAccessModule("cadastros")) {
-                activeCadMode = "estoque";
-                navigateTo("cadastros");
-            }
-        });
-        $("#kpiCardValue").addEventListener("click", () => {
-            navigateTo(canAccessModule("vendas") ? "vendas" : "separacao");
-        });
-
-        // Modal de Exclusão de Produto (Página 6)
-        $("#confirmDeleteProductBtn").addEventListener("click", confirmDeleteSelectedProduct);
-        $("#cancelDeleteProductBtn").addEventListener("click", () => {
-            $("#deleteProductModal").hidden = true;
-        });
-        $("#closeDeleteModalX").addEventListener("click", () => {
-            $("#deleteProductModal").hidden = true;
-        });
-
-        // Sub-tela Dados da Nota (Páginas 11 a 17)
-        $("#btnBackFromNota").addEventListener("click", renderSeparacao);
-        $("#btnPrintRomaneio").addEventListener("click", () => {
-            const order = state.orders.find((o) => o.id === selectedOrderId);
-            if (!order) return;
-            const rowsHtml = order.items
-                .map(
-                    (it) =>
-                        "<tr><td>" + escapeHtml(it.sku) + "</td><td>" + escapeHtml(it.produto) + "</td><td>" + Number(it.quantidade) + " Un</td><td>" + (it.conferido ? "Sim" : "Pendente") + "</td></tr>"
-                )
-                .join("");
-            $("#printSheetArea").innerHTML =
-                '<div class="print-doc-box">' +
-                    '<div class="print-doc-header">' +
-                        "<div><h1>StockControl — Romaneio de Separação</h1><p>Destinatário: " + escapeHtml(order.destinatario) + "</p></div>" +
-                        "<div><strong>Nota #" + escapeHtml(order.numeroNota) + "</strong><p>Emissão: " + escapeHtml(order.dataEmissao) + "</p></div>" +
-                    "</div>" +
-                    "<p><strong>Pedido:</strong> " + escapeHtml(order.numeroPedido) + " &bull; <strong>Transportadora:</strong> " + escapeHtml(order.transportadora) + " &bull; <strong>Volumes:</strong> " + Number(order.volumes || 1) + "</p>" +
-                    '<table class="print-doc-table"><thead><tr><th>SKU</th><th>Produto</th><th>Qtd.</th><th>Conferido</th></tr></thead><tbody>' + rowsHtml + "</tbody></table>" +
-                    '<div style="margin-top:18px;">' + generateBarcodeSvg(order.numeroNota + order.numeroPedido) + "</div>" +
-                "</div>";
-            window.print();
-        });
-        $("#notaScanInput").addEventListener("keydown", (e) => {
-            if (e.key !== "Enter") return;
-            e.preventDefault();
-            const code = e.target.value.trim().toLowerCase();
-            if (!code) return;
-            const order = state.orders.find((o) => o.id === selectedOrderId);
-            if (!order) return;
-            const matchedItem = order.items.find((it) => {
-                const prod = state.products.find((p) => p.sku === it.sku);
-                return (
-                    it.sku.toLowerCase() === code ||
-                    (prod && prod.codBarras.toLowerCase() === code) ||
-                    (prod && prod.codBarrasAlt && prod.codBarrasAlt.toLowerCase() === code)
-                );
-            });
-            if (!matchedItem) {
-                showToast("SKU ou código de barras não pertence a esta nota.");
-                return;
-            }
-            matchedItem.conferido = true;
-            e.target.value = "";
-            saveState();
-            renderOrderDetail();
-            showToast("Item " + matchedItem.sku + " conferido na bipagem!");
-        });
-        $("#btnSaveNotaObs").addEventListener("click", () => {
-            const order = state.orders.find((o) => o.id === selectedOrderId);
-            if (!order) return;
-            order.observacao = $("#notaObsInput").value.trim();
-            saveState();
-            showToast("Observação logística salva na nota.");
-        });
-        $("#confirmVolumesBtn").addEventListener("click", confirmUpdateVolumes);
-        $("#notaVolumesInput").addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-                e.preventDefault();
-                confirmUpdateVolumes();
-            }
-        });
-        $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
-
-        // Formulários operacionais (Vendas & Suporte)
-        $("#saleProductSelect").addEventListener("change", updateSaleTotalPreview);
-        $("#saleQty").addEventListener("input", updateSaleTotalPreview);
-        $("#newSaleForm").addEventListener("submit", handleNewSaleSubmit);
-        $("#supportStatusFilter").addEventListener("change", renderSuporte);
-        $("#supportForm").addEventListener("submit", handleSupportSubmit);
-
-        // Configurações (Páginas 18 a 25)
-        $("#themeSwitchBtn").addEventListener("click", () => {
-            applyTheme(state.theme === "dark" ? "light" : "dark");
-        });
-
-        $("#btnChangeOwnName").addEventListener("click", () => {
-            if (!state.currentUser) return;
-            openUtilityModal(
-                "Alterar meu nome",
-                `<div class="ops-field">
-                    <label for="editProfileName">Novo nome de exibição</label>
-                    <input type="text" id="editProfileName" value="${escapeHtml(state.currentUser.nome)}" required>
-                </div>`,
-                () => {
-                    const novoNome = $("#editProfileName").value.trim();
-                    if (!novoNome) return;
-                    state.currentUser.nome = novoNome;
-                    const usr = state.users.find((u) => u.id === state.currentUser.id);
-                    if (usr) usr.nome = novoNome;
-                    saveState();
-                    syncAuthUI();
-                    renderConfigHome();
-                    closeUtilityModal();
-                    showToast("Nome atualizado com sucesso.");
-                }
-            );
-        });
-
-        $("#btnChangeOwnPass").addEventListener("click", () => {
-            if (!state.currentUser) return;
-            openUtilityModal(
-                "Alterar minha senha",
-                `<div class="ops-field">
-                    <label for="editProfilePass">Nova senha</label>
-                    <input type="password" id="editProfilePass" placeholder="Digite a nova senha" required>
-                </div>`,
-                () => {
-                    const novaSenha = $("#editProfilePass").value.trim();
-                    if (novaSenha.length < 3) {
-                        showToast("A senha deve ter pelo menos 3 caracteres.");
-                        return;
-                    }
-                    const usr = state.users.find((u) => u.id === state.currentUser.id);
-                    if (usr) usr.senha = novaSenha;
-                    saveState();
-                    closeUtilityModal();
-                    showToast("Senha atualizada com sucesso.");
-                }
-            );
-        });
-
-        // Gerenciar Usuários (Páginas 19 a 21)
-        $("#userFilterInput").addEventListener("input", (e) => renderUsersAdminTable(e.target.value));
-        $("#historyFilterInput").addEventListener("input", (e) => renderActivityHistory(e.target.value));
-        $("#usersAdminTableBody").addEventListener("change", (e) => {
-            const roleSel = e.target.closest("[data-edit-user-role]");
-            if (!roleSel) return;
-            const usr = state.users.find((u) => u.id === roleSel.dataset.editUserRole);
-            if (!usr) return;
-            usr.cargo = roleSel.value;
-            if (state.currentUser && state.currentUser.id === usr.id) {
-                state.currentUser.cargo = usr.cargo;
-                syncAuthUI();
-            }
-            saveState();
-            showToast("Cargo de " + usr.nome + " alterado para " + usr.cargo + ".");
-        });
-        $("#btnGoAddUser").addEventListener("click", () => openConfigSubView("userAdd"));
-        $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
-        $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
-        $("#btnTriggerAddUser").addEventListener("click", validateAndAskAddUser);
-        $("#newUserPhone").addEventListener("input", (e) => {
-            e.target.value = formatPhoneBR(e.target.value);
-        });
-        $("#newUserPass").addEventListener("input", (e) => updatePasswordMeter(e.target.value));
-        $("#addUserForm").addEventListener("submit", (e) => {
-            e.preventDefault();
-            validateAndAskAddUser();
-        });
-        $("#confirmAddUserBtn").addEventListener("click", confirmAddUser);
-
-        // Backup JSON e Restauração Padrão
-        $("#btnExportBackupJson").addEventListener("click", () => {
-            const payload = JSON.stringify(state, null, 2);
-            const blob = new Blob([payload], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "stockcontrol-backup.json";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast("Backup JSON exportado com sucesso.");
-        });
-
-        $("#inputImportBackupJson").addEventListener("change", (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const imported = JSON.parse(String(reader.result || "{}"));
-                    if (!Array.isArray(imported.products) || !Array.isArray(imported.users)) {
-                        showToast("Arquivo de backup inválido.");
-                        return;
-                    }
-                    state = { ...createInitialState(), ...imported, currentUser: state.currentUser };
-                    saveState();
-                    applyTheme(state.theme);
-                    showToast("Backup importado com sucesso!");
-                } catch {
-                    showToast("Erro ao ler o arquivo JSON.");
-                }
-            };
-            reader.readAsText(file);
-            e.target.value = "";
-        });
-
-        $("#btnResetFactoryData").addEventListener("click", () => {
-            const logged = state.currentUser;
-            state = createInitialState();
-            state.currentUser = logged;
-            saveState();
-            applyTheme(state.theme);
-            renderConfigHome();
-            showToast("Dados restaurados para o padrão inicial.");
-        });
-
-        // Gerenciar Categorias (Páginas 23 a 25)
-        $("#btnGoAddCategory").addEventListener("click", () => openConfigSubView("categoryAdd"));
-        $("#btnAskDeleteCategory").addEventListener("click", askDeleteSelectedCategories);
-        $("#confirmDeleteCatsBtn").addEventListener("click", confirmDeleteCategories);
-        $("#btnTriggerAddCategories").addEventListener("click", askAddBatchCategories);
-        $("#confirmAddCatsBtn").addEventListener("click", confirmAddBatchCategories);
-
-        // Marca automaticamente o checkbox quando o usuário digita uma categoria nova (Página 25)
-        $$(".batch-cat-input").forEach((inp, idx) => {
-            inp.addEventListener("input", () => {
-                const chk = $$(".batch-cat-check")[idx];
-                if (chk && inp.value.trim()) chk.checked = true;
-            });
-            inp.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    askAddBatchCategories();
-                }
-            });
-        });
-
-        // Modal utilitário
-        $("#openCmdPaletteBtn").addEventListener("click", openCmdPalette);
-        $("#closeCmdPaletteBtn").addEventListener("click", closeCmdPalette);
-        $("#cmdPaletteInput").addEventListener("input", (e) => renderCmdPalette(e.target.value));
-        $("#cmdPaletteInput").addEventListener("keydown", (e) => {
-            if (!cmdCurrentItems.length) return;
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                cmdActiveIndex = (cmdActiveIndex + 1) % cmdCurrentItems.length;
-                $$("#cmdPaletteList .cmd-palette-item").forEach((b, i) => b.classList.toggle("active", i === cmdActiveIndex));
-            } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                cmdActiveIndex = (cmdActiveIndex - 1 + cmdCurrentItems.length) % cmdCurrentItems.length;
-                $$("#cmdPaletteList .cmd-palette-item").forEach((b, i) => b.classList.toggle("active", i === cmdActiveIndex));
-            } else if (e.key === "Enter") {
-                e.preventDefault();
-                const chosen = cmdCurrentItems[cmdActiveIndex];
-                closeCmdPalette();
-                if (chosen) chosen.run();
-            }
-        });
-        $("#closeUtilityModalBtn").addEventListener("click", closeUtilityModal);
-        $("#utilityModalForm").addEventListener("submit", (e) => {
-            e.preventDefault();
-            if (typeof utilityModalHandler === "function") utilityModalHandler();
-        });
-
-        // Suporte a navegação por teclado Enter/Espaço nos cards interativos
-        document.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-                const ordRow = e.target.closest?.("[data-open-order]");
-                if (ordRow && e.target === ordRow) {
-                    e.preventDefault();
-                    openOrderDetail(ordRow.dataset.openOrder);
-                    return;
-                }
-                const prodCard = e.target.closest?.("[data-select-prod]");
-                if (prodCard && e.target === prodCard) {
-                    e.preventDefault();
-                    selectedProductId = prodCard.dataset.selectProd;
-                    activeCadMode = "form";
-                    renderCadastros();
-                    return;
-                }
-            }
-        });
-
-        // Atalhos globais (Ctrl+K, Alt+1..6 e ESC)
-        document.addEventListener("keydown", (e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-                e.preventDefault();
-                if ($("#cmdPaletteModal")?.hidden) openCmdPalette();
-                else closeCmdPalette();
-                return;
-            }
-            if (e.altKey && state.currentUser) {
-                const map = { "1": "dashboard", "2": "vendas", "3": "cadastros", "4": "separacao", "5": "expedicao", "6": "configuracoes" };
-                if (map[e.key]) {
-                    e.preventDefault();
-                    navigateTo(map[e.key]);
-                    return;
-                }
-            }
-            if (e.key === "Escape") {
-                closeAllTransientOverlays();
-                $("#deleteProductModal").hidden = true;
-                closeUtilityModal();
-                closeCmdPalette();
-                $("#sidebar").classList.remove("mobile-open");
-            }
-        });
-    }
-
-    /* ======================================================================
-       14. INICIALIZAÇÃO DO SISTEMA
-       ====================================================================== */
-    function bindVisualScrollRails() {
-        $$(".with-rail").forEach((box) => {
-            const scrollArea = $(".cfg-table-scroll", box);
-            const thumb = $(".visual-scroll-thumb", box);
-            const rail = $(".visual-scroll-rail", box);
-            if (!scrollArea || !thumb || !rail) return;
-            scrollArea.addEventListener("scroll", () => {
-                const maxScroll = Math.max(1, scrollArea.scrollHeight - scrollArea.clientHeight);
-                const maxTravel = Math.max(0, rail.clientHeight - thumb.clientHeight);
-                const ratio = Math.min(1, Math.max(0, scrollArea.scrollTop / maxScroll));
-                thumb.style.transform = "translateY(" + Math.round(ratio * maxTravel) + "px)";
-            });
-        });
-    }
-
-    function init() {
-        applyTheme(state.theme);
-        bindVisualScrollRails();
-        bindEvents();
-        syncAuthUI();
-
-        // Splash suave de boas-vindas (Página 1)
-        const splash = $("#splashScreen");
-        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        setTimeout(() => {
-            splash.classList.add("fade-out");
-            setTimeout(() => {
-                splash.hidden = true;
-            }, 460);
-        }, prefersReduced ? 60 : 520);
-    }
-
-    document.addEventListener("DOMContentLoaded", init);
-})();
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function enviarChamadoSuporte(event) {
+  event.preventDefault();
+  const assunto = document.getElementById("sup-assunto").value.trim();
+  banco.chamadosSuporte.unshift({
+    protocolo: "SUP-" + Math.floor(1000 + Math.random() * 9000),
+    assunto: assunto,
+    data: "09/06/2026",
+    status: "Aberto"
+  });
+  salvarBanco();
+  mostrarAviso("Chamado enviado para o suporte!");
+  renderizarSuporte();
+}
+
+function renderizarConfiguracoes() {
+  const user = banco.usuarioLogado || { nome: "Exemplo", senha: "123", cargo: "Gerente" };
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+      <h1 style="font-size: 22px;">Configurações</h1>
+      <div class="tag-cargo">${user.cargo}</div>
+    </div>
+
+    <div class="caixa" style="margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <strong>Tema: (Claro/Escuro)</strong>
+        <button type="button" class="${banco.tema === "claro" ? "btn-azul" : "btn-cinza"}" onclick="mudarTema('claro')">
+          Claro
+        </button>
+        <button type="button" class="${banco.tema === "escuro" ? "btn-azul" : "btn-cinza"}" onclick="mudarTema('escuro')">
+          Escuro
+        </button>
+      </div>
+    </div>
+
+    <div class="caixa" style="margin-bottom: 18px;">
+      <h2 style="font-size: 16px; margin-bottom: 14px;">Meu perfil:</h2>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--borda);">
+        <div>Nome: <strong>${user.nome}</strong></div>
+        <button type="button" class="btn-borda-azul" onclick="abrirModalAlterarPerfil('nome')">ALTERAR</button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
+        <div>Senha: <strong>********</strong></div>
+        <button type="button" class="btn-borda-azul" onclick="abrirModalAlterarPerfil('senha')">ALTERAR</button>
+      </div>
+    </div>
+
+    <div class="caixa">
+      <h2 style="font-size: 16px; margin-bottom: 14px;">Configurações avançadas (Apenas Gerente)</h2>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; max-width: 320px;">
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('gerenciar-usuarios')">
+          Gerenciar usuários →
+        </button>
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('historico-atividades')">
+          Histórico de atividades →
+        </button>
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('gerenciar-categorias')">
+          Gerenciar categorias/tags →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function mudarTema(novoTema) {
+  banco.tema = novoTema;
+  salvarBanco();
+  aplicarTema();
+  renderizarConfiguracoes();
+}
+
+function abrirModalAlterarPerfil(campo) {
+  const titulo = campo === "nome" ? "Alterar Nome" : "Alterar Senha";
+  const valorAtual = campo === "nome" ? banco.usuarioLogado.nome : "";
+
+  abrirModal(
+    titulo,
+    `
+      <label style="display:block; margin-bottom: 6px; font-size: 13px;">Novo valor:</label>
+      <input id="input-novo-perfil" type="${campo === "senha" ? "password" : "text"}" class="campo" value="${valorAtual}" placeholder="Digite aqui..." />
+    `,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-azul" onclick="salvarAlteracaoPerfil('${campo}')">confirmar</button>
+    `
+  );
+}
+
+function salvarAlteracaoPerfil(campo) {
+  const novoValor = document.getElementById("input-novo-perfil").value.trim();
+  if (!novoValor) {
+    mostrarAviso("Preencha o campo antes de confirmar.");
+    return;
+  }
+
+  banco.usuarioLogado[campo] = novoValor;
+  const idx = banco.usuarios.findIndex((u) => u.email === banco.usuarioLogado.email);
+  if (idx >= 0) {
+    banco.usuarios[idx][campo] = novoValor;
+  }
+
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Perfil atualizado com sucesso!");
+  renderizarConfiguracoes();
+}
+
+function renderizarGerenciarUsuarios() {
+  const linhas = banco.usuarios
+    .map(
+      (u) => `
+      <tr style="cursor: pointer; ${usuarioSelecionadoId === u.id ? "background-color: rgba(0,123,255,0.2);" : ""}" onclick="selecionarUsuarioTabela(${u.id})">
+        <td><strong>${u.nome}</strong></td>
+        <td>${u.email}</td>
+        <td>${u.cargo}</td>
+      </tr>
+    `
+    )
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('configuracoes')">&lt; Voltar</button>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+      <h1 style="font-size: 22px;">Gerenciar Usuários</h1>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirUsuario()">EXCLUIR</button>
+        <button type="button" class="btn-borda-azul" onclick="abrirTela('adicionar-usuario')">ADICIONAR</button>
+      </div>
+    </div>
+
+    <div class="caixa">
+      <p style="font-size: 12px; color: var(--texto-suave); margin-bottom: 10px;">
+        Clique em um usuário na lista para selecioná-lo antes de excluir.
+      </p>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Cargo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhas}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function selecionarUsuarioTabela(id) {
+  usuarioSelecionadoId = id;
+  renderizarGerenciarUsuarios();
+}
+
+function abrirModalExcluirUsuario() {
+  if (!usuarioSelecionadoId) {
+    mostrarAviso("Selecione um usuário na tabela primeiro.");
+    return;
+  }
+
+  abrirModal(
+    "Confirmação",
+    `<p>Você confirma a remoção do usuário selecionado?</p>`,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-borda-vermelha" onclick="confirmarExcluirUsuario()">confirmar</button>
+    `
+  );
+}
+
+function confirmarExcluirUsuario() {
+  banco.usuarios = banco.usuarios.filter((u) => u.id !== usuarioSelecionadoId);
+  usuarioSelecionadoId = null;
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Usuário removido com sucesso.");
+  renderizarGerenciarUsuarios();
+}
+
+function renderizarAdicionarUsuario() {
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-usuarios')">&lt; Voltar</button>
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Adicionar usuário</h1>
+
+    <div class="caixa" style="max-width: 520px;">
+      <form onsubmit="abrirModalConfirmarNovoUsuario(event)">
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>Nome</label>
+          <input id="novo-user-nome" class="campo" required placeholder="Digite o nome" />
+        </div>
+
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>E-mail</label>
+          <input id="novo-user-email" type="email" class="campo" required placeholder="Digite o E-mail" />
+        </div>
+
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>Telefone</label>
+          <input id="novo-user-tel" class="campo" placeholder="Digite o telefone" />
+        </div>
+
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>Cargo</label>
+          <select id="novo-user-cargo" class="campo">
+            <option value="Estoquista">Estoquista</option>
+            <option value="Assistente">Assistente</option>
+            <option value="Gerente">Gerente</option>
+            <option value="Supervisor">Supervisor</option>
+            <option value="Vendedor">Vendedor</option>
+          </select>
+        </div>
+
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label>Senha</label>
+          <input id="novo-user-senha" type="password" class="campo" required placeholder="Digite a senha" />
+        </div>
+
+        <div class="campo-grupo" style="margin-bottom: 16px;">
+          <label>Confirmar senha</label>
+          <input id="novo-user-confirma" type="password" class="campo" required placeholder="Confirme a senha" />
+        </div>
+
+        <button type="submit" class="btn-borda-azul">ADICIONAR</button>
+      </form>
+    </div>
+  `;
+}
+
+function abrirModalConfirmarNovoUsuario(event) {
+  event.preventDefault();
+  const nome = document.getElementById("novo-user-nome").value.trim();
+  const senha = document.getElementById("novo-user-senha").value;
+  const confirma = document.getElementById("novo-user-confirma").value;
+
+  if (senha !== confirma) {
+    mostrarAviso("As senhas não conferem.");
+    return;
+  }
+
+  abrirModal(
+    "Confirmação",
+    `<p>Você deseja adicionar o usuário <strong>${nome}</strong>?</p>`,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-azul" onclick="salvarNovoUsuario()">Adicionar</button>
+    `
+  );
+}
+
+function salvarNovoUsuario() {
+  const nome = document.getElementById("novo-user-nome").value.trim();
+  const email = document.getElementById("novo-user-email").value.trim();
+  const tel = document.getElementById("novo-user-tel").value.trim();
+  const cargo = document.getElementById("novo-user-cargo").value;
+  const senha = document.getElementById("novo-user-senha").value;
+
+  banco.usuarios.push({
+    id: Date.now(),
+    nome: nome,
+    email: email,
+    telefone: tel,
+    cargo: cargo,
+    senha: senha
+  });
+
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Usuário adicionado com sucesso!");
+  abrirTela("gerenciar-usuarios");
+}
+
+function renderizarHistoricoAtividades() {
+  const linhas = banco.historicoAtividades
+    .map(
+      (h) => `
+      <tr>
+        <td><strong>${h.nome}</strong></td>
+        <td>${h.cargo}</td>
+        <td>${h.logou}</td>
+      </tr>
+    `
+    )
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('configuracoes')">&lt; Voltar</button>
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Histórico de atividades</h1>
+
+    <div class="caixa">
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Cargo</th>
+              <th>Logou</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhas}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderizarGerenciarCategorias() {
+  const itens = banco.categorias
+    .map(
+      (cat, idx) => `
+      <label style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borda); cursor: pointer;">
+        <input type="checkbox" class="check-categoria" value="${idx}" style="width: 18px; height: 18px;" />
+        <span style="font-size: 16px; font-weight: bold;">${cat}</span>
+      </label>
+    `
+    )
+    .join("");
+
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('configuracoes')">&lt; Voltar</button>
+    <h1 style="font-size: 22px; margin-bottom: 14px;">Gerenciar categorias</h1>
+
+    <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+      <button type="button" class="btn-borda-azul" onclick="abrirTela('adicionar-categoria')">ADICIONAR</button>
+      <button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirCategorias()">EXCLUIR</button>
+    </div>
+
+    <div class="caixa">
+      <div style="display: inline-flex; align-items: center; gap: 8px; color: #3399ff; font-weight: bold; font-size: 16px; margin-bottom: 12px;">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span>Categorias/Tags</span>
+      </div>
+      <div>${itens}</div>
+    </div>
+  `;
+}
+
+function abrirModalExcluirCategorias() {
+  const selecionadas = document.querySelectorAll(".check-categoria:checked");
+  if (selecionadas.length === 0) {
+    mostrarAviso("Marque pelo menos uma categoria para excluir.");
+    return;
+  }
+
+  abrirModal(
+    "Confirmação",
+    `<p>Você confirma a remoção da categoria selecionada?</p>`,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-borda-vermelha" onclick="confirmarExcluirCategorias()">confirmar</button>
+    `
+  );
+}
+
+function confirmarExcluirCategorias() {
+  const selecionadas = Array.from(document.querySelectorAll(".check-categoria:checked")).map((cb) => Number(cb.value));
+  banco.categorias = banco.categorias.filter((_, idx) => !selecionadas.includes(idx));
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Categoria(s) removida(s) com sucesso.");
+  renderizarGerenciarCategorias();
+}
+
+function renderizarAdicionarCategoria() {
+  document.getElementById("area-dinamica").innerHTML = `
+    <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-categorias')">&lt; Voltar</button>
+    <h1 style="font-size: 22px; margin-bottom: 16px;">Adicionar categoria</h1>
+
+    <div class="caixa" style="max-width: 500px;">
+      <div class="campo-grupo" style="margin-bottom: 14px;">
+        <label>Nome da categoria</label>
+        <input id="nova-cat-1" class="campo" placeholder="Digite a categoria" />
+      </div>
+
+      <div class="campo-grupo" style="margin-bottom: 14px;">
+        <label>Nome da categoria</label>
+        <input id="nova-cat-2" class="campo" placeholder="Digite a categoria" />
+      </div>
+
+      <div class="campo-grupo" style="margin-bottom: 18px;">
+        <label>Nome da categoria</label>
+        <input id="nova-cat-3" class="campo" placeholder="Digite a categoria" />
+      </div>
+
+      <button type="button" class="btn-azul" onclick="abrirModalConfirmarCategorias()">Adicionar</button>
+    </div>
+  `;
+}
+
+function abrirModalConfirmarCategorias() {
+  const c1 = document.getElementById("nova-cat-1").value.trim();
+  const c2 = document.getElementById("nova-cat-2").value.trim();
+  const c3 = document.getElementById("nova-cat-3").value.trim();
+
+  if (!c1 && !c2 && !c3) {
+    mostrarAviso("Digite pelo menos uma categoria.");
+    return;
+  }
+
+  abrirModal(
+    "Confirmação",
+    `<p>Você deseja adicionar as categorias selecionadas?</p>`,
+    `
+      <button type="button" class="btn-cinza" onclick="fecharModal()">cancelar</button>
+      <button type="button" class="btn-azul" onclick="salvarNovasCategorias()">Adicionar</button>
+    `
+  );
+}
+
+function salvarNovasCategorias() {
+  const lista = [
+    document.getElementById("nova-cat-1").value.trim(),
+    document.getElementById("nova-cat-2").value.trim(),
+    document.getElementById("nova-cat-3").value.trim()
+  ].filter((c) => c !== "");
+
+  banco.categorias.push(...lista);
+  salvarBanco();
+  fecharModal();
+  mostrarAviso("Categorias adicionadas com sucesso!");
+  abrirTela("gerenciar-categorias");
+}
+
+window.onload = function () {
+  if (banco.usuarioLogado) {
+    iniciarInterfaceLogada();
+  }
+};
