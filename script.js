@@ -1428,16 +1428,34 @@
     }
 
     function renderSuporte() {
+        const filterVal = $("#supportStatusFilter")?.value || "todos";
+        const filtered = state.tickets.filter((t) => {
+            const st = t.status || "aberto";
+            if (filterVal === "todos") return true;
+            return st === filterVal;
+        });
         const list = $("#supportTicketsList");
-        list.innerHTML = state.tickets
-            .map(
-                (t) => `
-                <li class="ticket-item">
-                    <small>${escapeHtml(t.setor)} &bull; ${escapeHtml(t.autor)} às ${escapeHtml(t.horario)}</small>
-                    <p>${escapeHtml(t.mensagem)}</p>
-                </li>
-            `
-            )
+        if (!filtered.length) {
+            list.innerHTML = '<li class="ticket-item"><p>Nenhum chamado encontrado neste filtro.</p></li>';
+            return;
+        }
+        list.innerHTML = filtered
+            .map((t) => {
+                const isDone = t.status === "resolvido";
+                const prio = t.prioridade || "Normal";
+                return (
+                    '<li class="ticket-item ' + (isDone ? "resolved" : "") + '">' +
+                        '<div class="ticket-head-row">' +
+                            "<small>" + escapeHtml(t.setor) + " &bull; " + escapeHtml(t.autor) + " às " + escapeHtml(t.horario) + "</small>" +
+                            '<span class="prio-badge ' + escapeHtml(prio) + '">' + escapeHtml(prio) + "</span>" +
+                        "</div>" +
+                        "<p>" + escapeHtml(t.mensagem) + "</p>" +
+                        (!isDone
+                            ? '<div style="margin-top:8px;"><button type="button" class="tiny-edit-btn" data-resolve-ticket="' + t.id + '">Marcar como resolvido</button></div>'
+                            : '<small style="color:#8ce93a;">&#10003; Resolvido</small>') +
+                    "</li>"
+                );
+            })
             .join("");
     }
 
@@ -1449,6 +1467,8 @@
         state.tickets.unshift({
             id: uid("tkt"),
             setor: $("#supportTopic").value,
+            prioridade: $("#supportPriority")?.value || "Normal",
+            status: "aberto",
             mensagem: msg,
             autor: `${state.currentUser?.nome || "Usuário"} (${state.currentUser?.cargo || "Equipe"})`,
             horario: nowTimeHHMM()
@@ -1907,6 +1927,18 @@
                 return;
             }
 
+            const resolveBtn = e.target.closest("[data-resolve-ticket]");
+            if (resolveBtn) {
+                const tkt = state.tickets.find((t) => t.id === resolveBtn.dataset.resolveTicket);
+                if (tkt) {
+                    tkt.status = "resolvido";
+                    saveState();
+                    renderSuporte();
+                    showToast("Chamado marcado como resolvido.");
+                }
+                return;
+            }
+
             const expLabel = e.target.closest("[data-exp-label]");
             if (expLabel) {
                 const ord = state.orders.find((o) => o.id === expLabel.dataset.expLabel);
@@ -2240,6 +2272,7 @@
         $("#saleProductSelect").addEventListener("change", updateSaleTotalPreview);
         $("#saleQty").addEventListener("input", updateSaleTotalPreview);
         $("#newSaleForm").addEventListener("submit", handleNewSaleSubmit);
+        $("#supportStatusFilter").addEventListener("change", renderSuporte);
         $("#supportForm").addEventListener("submit", handleSupportSubmit);
 
         // Configurações (Páginas 18 a 25)

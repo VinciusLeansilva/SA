@@ -809,7 +809,14 @@
                         </form>
 
                         <div class="dark-panel-box">
-                            <h2 class="panel-blue-heading">Chamados Registrados</h2>
+                            <div class="ticket-head-row">
+                                <h2 class="panel-blue-heading" style="margin-bottom:0;">Chamados Registrados</h2>
+                                <select id="supportStatusFilter" class="inline-role-select" aria-label="Filtrar chamados">
+                                    <option value="todos">Todos</option>
+                                    <option value="aberto">Em aberto</option>
+                                    <option value="resolvido">Resolvidos</option>
+                                </select>
+                            </div>
                             <ul id="supportTicketsList" class="tickets-list"></ul>
                         </div>
                     </div>
