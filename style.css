@@ -1335,6 +1335,60 @@ html[data-theme="light"] .topbar-cmd-trigger {
     border-right: 2px solid #222222;
 }
 
+.spec-label {
+    font-size: 1.15rem;
+}
+
+.spec-input,
+.spec-select {
+    font-size: 1.12rem;
+}
+
+.spec-select {
+    border: none;
+    outline: none;
+    background: #ffffff;
+    color: #0f1114;
+    font-weight: 700;
+    padding: 8px 12px;
+    width: 100%;
+}
+
+.barcode-preview-strip {
+    margin-top: 12px;
+    background-color: #ffffff;
+    color: #111111;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #dcdfe5;
+}
+
+.barcode-preview-strip svg {
+    height: 38px;
+    width: auto;
+}
+
+.stock-level-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.stock-level-tag.ok {
+    background-color: #e6f4ea;
+    color: #1b873a;
+}
+
+.stock-level-tag.low {
+    background-color: #fff3e8;
+    color: #ea580c;
+}
+
 /* Cartões de Descrição (Coluna Direita - Página 5) */
 .cad-right-col {
     display: flex;
