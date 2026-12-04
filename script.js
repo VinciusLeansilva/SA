@@ -401,7 +401,7 @@
         $("#dropdownUserEmail").textContent = state.currentUser.email;
 
         // Aplica visibilidade de módulos por cargo (mantendo Assistente fiel à Página 4)
-        $("[data-role-guard]").forEach((item) => {
+        $$("[data-role-guard]").forEach((item) => {
             const targetMod = item.dataset.roleGuard;
             item.hidden = !canAccessModule(targetMod);
         });
@@ -946,7 +946,7 @@
                 })
                 .filter(Boolean)
         );
-        $(".corridor-chip").forEach((chip) => {
+        $$(".corridor-chip").forEach((chip) => {
             const c = chip.dataset.corridor;
             chip.classList.toggle("active", Boolean(c) && activeCorridors.has(c));
         });
@@ -1634,7 +1634,7 @@
     }
 
     function askDeleteSelectedUsers() {
-        const checked = $(".user-row-check:checked").map((el) => el.value);
+        const checked = $$(".user-row-check:checked").map((el) => el.value);
         if (!checked.length) {
             showToast("Marque ao menos um usuário na lista para excluir.");
             return;
@@ -1804,7 +1804,7 @@
             const movFilterBtn = e.target.closest("[data-mov-filter]");
             if (movFilterBtn) {
                 activeMovFilter = movFilterBtn.dataset.movFilter;
-                $(".mov-filter-pill").forEach((b) =>
+                $$(".mov-filter-pill").forEach((b) =>
                     b.classList.toggle("active", b.dataset.movFilter === activeMovFilter)
                 );
                 renderDashboard();
@@ -2405,7 +2405,7 @@
        14. INICIALIZAÇÃO DO SISTEMA
        ====================================================================== */
     function bindVisualScrollRails() {
-        $(".with-rail").forEach((box) => {
+        $$(".with-rail").forEach((box) => {
             const scrollArea = $(".cfg-table-scroll", box);
             const thumb = $(".visual-scroll-thumb", box);
             const rail = $(".visual-scroll-rail", box);
