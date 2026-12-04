@@ -2194,6 +2194,12 @@
             showToast("Observação logística salva na nota.");
         });
         $("#confirmVolumesBtn").addEventListener("click", confirmUpdateVolumes);
+        $("#notaVolumesInput").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                confirmUpdateVolumes();
+            }
+        });
         $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
 
         // Formulários operacionais (Vendas & Suporte)
