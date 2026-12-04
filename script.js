@@ -301,6 +301,16 @@
         return match ? parseInt(match[0], 10) : 0;
     }
 
+    function formatPhoneBR(raw) {
+        const digits = String(raw ?? "").replace(/\D/g, "").slice(0, 11);
+        if (digits.length <= 2) return digits ? "(" + digits : "";
+        if (digits.length <= 6) return "(" + digits.slice(0, 2) + ") " + digits.slice(2);
+        if (digits.length <= 10) {
+            return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 6) + "-" + digits.slice(6);
+        }
+        return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 7) + "-" + digits.slice(7);
+    }
+
     function nowTimeHHMM() {
         return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
@@ -1923,6 +1933,9 @@
         $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
         $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
         $("#btnTriggerAddUser").addEventListener("click", validateAndAskAddUser);
+        $("#newUserPhone").addEventListener("input", (e) => {
+            e.target.value = formatPhoneBR(e.target.value);
+        });
         $("#newUserPass").addEventListener("input", (e) => updatePasswordMeter(e.target.value));
         $("#addUserForm").addEventListener("submit", (e) => {
             e.preventDefault();
