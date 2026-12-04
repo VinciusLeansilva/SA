@@ -17,11 +17,11 @@
         baseLowStockCount: 23, // Página 3: 23 itens com baixo estoque
         currentUser: null,
         users: [
-            { id: "u1", nome: "Felipe", email: "Estoquista@gmail.com", telefone: "(47) 99110-1001", cargo: "Estoquista", senha: "123" },
-            { id: "u2", nome: "Vitor", email: "Assistente@gmail.com", telefone: "(47) 99110-1002", cargo: "Assistente", senha: "123" },
-            { id: "u3", nome: "Gustavo", email: "Gerente@gmail.com", telefone: "(47) 99110-1003", cargo: "Gerente", senha: "123" },
-            { id: "u4", nome: "João", email: "Supervisor@gmail.com", telefone: "(47) 99110-1004", cargo: "Supervisor", senha: "123" },
-            { id: "u5", nome: "Maria", email: "Vendedor@gmail.com", telefone: "(47) 99110-1005", cargo: "Vendedor", senha: "123" }
+            { id: "u1", nome: "Felipe", email: "Estoquista@gmail.com", telefone: "(47) 99110-1001", cargo: "Estoquista", senha: "123456" },
+            { id: "u2", nome: "Vitor", email: "Assistente@gmail.com", telefone: "(47) 99110-1002", cargo: "Assistente", senha: "123456" },
+            { id: "u3", nome: "Gustavo", email: "Gerente@gmail.com", telefone: "(47) 99110-1003", cargo: "Gerente", senha: "123456" },
+            { id: "u4", nome: "João", email: "Supervisor@gmail.com", telefone: "(47) 99110-1004", cargo: "Supervisor", senha: "123456" },
+            { id: "u5", nome: "Maria", email: "Vendedor@gmail.com", telefone: "(47) 99110-1005", cargo: "Vendedor", senha: "123456" }
         ],
         activities: [
             { id: "a1", nome: "Felipe", cargo: "Estoquista", logou: "14:23" },
@@ -477,10 +477,6 @@
         $("#sidebarHamburger").classList.toggle("active", viewName === "dashboard");
         $("#sidebar").classList.remove("mobile-open");
         closeAllTransientOverlays();
-
-        // Oculta avatar no topo em telas que ocupam a borda direita com scroll rail (Páginas 5-17, 19-25)
-        const showAvatar = viewName === "dashboard" || viewName === "configuracoes" || viewName === "vendas" || viewName === "suporte";
-        $("#profileWidgetWrap").style.visibility = showAvatar ? "visible" : "visible";
 
         if (viewName === "dashboard") renderDashboard();
         if (viewName === "cadastros") renderCadastros();
