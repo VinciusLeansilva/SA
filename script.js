@@ -214,6 +214,7 @@
        ====================================================================== */
     let state = loadState();
     let activeView = "dashboard";
+    let activeMovFilter = "todos";
     let activeCadMode = "form"; // form | feitos | rascunhos | estoque | local
     let selectedProductId = state.products[0]?.id || null;
     let activeSepFilter = "aguardando";
@@ -584,6 +585,7 @@
         renderDashboardChart();
         const query = searchTerm.trim().toLowerCase();
         const filteredMovs = state.movements.filter((m) => {
+            if (activeMovFilter !== "todos" && m.tipo !== activeMovFilter) return false;
             if (!query) return true;
             return (
                 m.produto.toLowerCase().includes(query) ||
@@ -1668,6 +1670,16 @@
                 $("#loginEmail").value = demoBtn.dataset.demoEmail;
                 $("#loginSenha").value = "123456";
                 $("#loginForm").requestSubmit();
+                return;
+            }
+
+            const movFilterBtn = e.target.closest("[data-mov-filter]");
+            if (movFilterBtn) {
+                activeMovFilter = movFilterBtn.dataset.movFilter;
+                $(".mov-filter-pill").forEach((b) =>
+                    b.classList.toggle("active", b.dataset.movFilter === activeMovFilter)
+                );
+                renderDashboard();
                 return;
             }
 
