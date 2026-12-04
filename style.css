@@ -1558,6 +1558,31 @@ html[data-theme="light"] .topbar-cmd-trigger {
     margin-bottom: 20px;
 }
 
+.corridors-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    max-width: 930px;
+}
+
+.corridor-chip {
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-panel-dark);
+    border: 1.5px solid var(--border-subtle);
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.corridor-chip.active,
+.corridor-chip:hover {
+    border-color: var(--brand-blue);
+    background-color: rgba(0, 136, 255, 0.18);
+    color: #6bb5ff;
+}
+
 .locator-card {
     background-color: #ffffff;
     color: #101215;
