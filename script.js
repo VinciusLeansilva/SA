@@ -2301,6 +2301,26 @@
             if (typeof utilityModalHandler === "function") utilityModalHandler();
         });
 
+        // Suporte a navegação por teclado Enter/Espaço nos cards interativos
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                const ordRow = e.target.closest?.("[data-open-order]");
+                if (ordRow && e.target === ordRow) {
+                    e.preventDefault();
+                    openOrderDetail(ordRow.dataset.openOrder);
+                    return;
+                }
+                const prodCard = e.target.closest?.("[data-select-prod]");
+                if (prodCard && e.target === prodCard) {
+                    e.preventDefault();
+                    selectedProductId = prodCard.dataset.selectProd;
+                    activeCadMode = "form";
+                    renderCadastros();
+                    return;
+                }
+            }
+        });
+
         // Tecla ESC global (atende inclusive ao indicador "cancelar ESC" das Páginas 13 e 15)
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
