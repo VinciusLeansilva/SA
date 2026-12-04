@@ -1182,6 +1182,9 @@
         $("#notaRecipient").textContent = order.destinatario;
         $("#notaNumber").textContent = order.numeroNota;
         $("#notaDate").textContent = order.dataEmissao;
+        if ($("#notaObsInput")) {
+            $("#notaObsInput").value = order.observacao || "";
+        }
 
         const checkedCount = order.items.filter((it) => it.conferido).length;
         const scanProg = $("#notaScanProgress");
@@ -2182,6 +2185,13 @@
             saveState();
             renderOrderDetail();
             showToast("Item " + matchedItem.sku + " conferido na bipagem!");
+        });
+        $("#btnSaveNotaObs").addEventListener("click", () => {
+            const order = state.orders.find((o) => o.id === selectedOrderId);
+            if (!order) return;
+            order.observacao = $("#notaObsInput").value.trim();
+            saveState();
+            showToast("Observação logística salva na nota.");
         });
         $("#confirmVolumesBtn").addEventListener("click", confirmUpdateVolumes);
         $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
