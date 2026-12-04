@@ -696,8 +696,23 @@
         return state.products.find((p) => p.id === selectedProductId) || null;
     }
 
+    function populateCategorySelect(selectedCat = "") {
+        const sel = $("#prodCategory");
+        if (!sel) return;
+        const cats = state.categories.length
+            ? state.categories.map((c) => c.nome)
+            : ["Componentes e Peças"];
+        sel.innerHTML = cats
+            .map((nome) => '<option value="' + escapeHtml(nome) + '">' + escapeHtml(nome) + "</option>")
+            .join("");
+        if (selectedCat && cats.includes(selectedCat)) {
+            sel.value = selectedCat;
+        }
+    }
+
     function populateProductSheet() {
         const prod = getSelectedProduct();
+        populateCategorySelect(prod?.categoria || "Componentes e Peças");
         if (!prod) {
             $("#prodNameInput").value = "";
             $("#prodSku").value = "";
@@ -708,6 +723,7 @@
             $("#prodBarcode").value = "";
             $("#prodSupplier").value = "";
             $("#prodPlatform").value = "Mercado Livre";
+            $("#prodLocation").value = "Matriz - A 01 Caixa 1";
             $("#prodShortDesc").value = "";
             $("#prodFullDesc").value = "";
             renderSpecBullets("");
@@ -723,6 +739,7 @@
         $("#prodBarcode").value = prod.codBarras;
         $("#prodSupplier").value = prod.fornecedor;
         $("#prodPlatform").value = prod.plataforma;
+        $("#prodLocation").value = prod.localEstoque || "Matriz - A 01 Caixa 1";
         $("#prodShortDesc").value = prod.breveDescricao;
         $("#prodFullDesc").value = prod.descricaoCompleta;
         renderSpecBullets(prod.descricaoCompleta);
@@ -780,7 +797,8 @@
             codBarrasAlt: existing?.codBarrasAlt || "",
             fornecedor: $("#prodSupplier").value.trim() || "Fornecedor Padrão",
             plataforma: $("#prodPlatform").value.trim() || "Mercado Livre",
-            localEstoque: existing?.localEstoque || "Matriz - A 01 Caixa 1",
+            categoria: $("#prodCategory")?.value || "Componentes e Peças",
+            localEstoque: $("#prodLocation")?.value.trim() || existing?.localEstoque || "Matriz - A 01 Caixa 1",
             imagemUrl: existing?.imagemUrl || "img/logo.png",
             breveDescricao: $("#prodShortDesc").value.trim(),
             descricaoCompleta: $("#prodFullDesc").value.trim()
