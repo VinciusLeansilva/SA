@@ -881,10 +881,10 @@ html[data-theme="light"] .topbar-cmd-trigger {
 
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(260px, 395px));
-    justify-content: center;
-    gap: 44px;
-    margin-bottom: 28px;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    max-width: 1020px;
+    margin: 0 auto 22px;
+    gap: 22px;
 }
 
 .kpi-card {
@@ -928,6 +928,20 @@ html[data-theme="light"] .topbar-cmd-trigger {
 
 .kpi-orange {
     background-color: #fff3e8;
+}
+
+.kpi-green {
+    background-color: #e6f4ea;
+}
+
+.text-green {
+    color: #1b873a;
+    font-size: 1.85rem;
+}
+
+.trend-green {
+    background-color: #e6f4ea;
+    color: #1b873a;
 }
 
 .kpi-metrics h2 {
