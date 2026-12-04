@@ -2315,8 +2315,24 @@
     /* ======================================================================
        14. INICIALIZAÇÃO DO SISTEMA
        ====================================================================== */
+    function bindVisualScrollRails() {
+        $(".with-rail").forEach((box) => {
+            const scrollArea = $(".cfg-table-scroll", box);
+            const thumb = $(".visual-scroll-thumb", box);
+            const rail = $(".visual-scroll-rail", box);
+            if (!scrollArea || !thumb || !rail) return;
+            scrollArea.addEventListener("scroll", () => {
+                const maxScroll = Math.max(1, scrollArea.scrollHeight - scrollArea.clientHeight);
+                const maxTravel = Math.max(0, rail.clientHeight - thumb.clientHeight);
+                const ratio = Math.min(1, Math.max(0, scrollArea.scrollTop / maxScroll));
+                thumb.style.transform = "translateY(" + Math.round(ratio * maxTravel) + "px)";
+            });
+        });
+    }
+
     function init() {
         applyTheme(state.theme);
+        bindVisualScrollRails();
         bindEvents();
         syncAuthUI();
 

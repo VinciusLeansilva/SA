@@ -1805,6 +1805,7 @@ html[data-theme="light"] .topbar-cmd-trigger {
     height: 120px;
     border-radius: var(--radius-pill);
     background-color: #4285f4;
+    transition: transform 0.1s linear;
 }
 
 /* Overlay Havan (Página 10) */
