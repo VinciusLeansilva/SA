@@ -240,9 +240,33 @@
     function saveState() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            const syncLabel = document.getElementById("sidebarSyncText");
+            if (syncLabel) {
+                syncLabel.textContent = "Sincronizado às " + nowTimeHHMM();
+            }
         } catch {
             // Falha silenciosa se quota do navegador estiver restrita
         }
+        updateSidebarBadges();
+    }
+
+    function setBadgeCount(elId, count) {
+        const badge = document.getElementById(elId);
+        if (!badge) return;
+        badge.textContent = String(count);
+        badge.hidden = !(count > 0);
+    }
+
+    function updateSidebarBadges() {
+        const drafts = state.products.filter((p) => p.status === "rascunho").length;
+        const waitingOrders = state.orders.filter((o) => o.status === "aguardando").length;
+        const separatedOrders = state.orders.filter((o) => o.status === "separado").length;
+        const openTickets = state.tickets.filter((t) => t.status !== "resolvido").length;
+
+        setBadgeCount("badgeCadDrafts", drafts);
+        setBadgeCount("badgeSepWait", waitingOrders);
+        setBadgeCount("badgeExpReady", separatedOrders);
+        setBadgeCount("badgeSupOpen", openTickets);
     }
 
     function uid(prefix = "id") {
@@ -478,6 +502,7 @@
         $("#sidebar").classList.remove("mobile-open");
         closeAllTransientOverlays();
 
+        updateSidebarBadges();
         if (viewName === "dashboard") renderDashboard();
         if (viewName === "cadastros") renderCadastros();
         if (viewName === "separacao") renderSeparacao();
