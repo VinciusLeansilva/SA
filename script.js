@@ -418,6 +418,11 @@
         const senhaRaw = $("#loginSenha").value.trim();
         const alertEl = $("#loginAlert");
 
+        const emailBox = $("#loginEmail").closest(".login-input-box");
+        const passBox = $("#loginSenha").closest(".login-input-box");
+        emailBox?.classList.toggle("invalid", !emailRaw);
+        passBox?.classList.toggle("invalid", !senhaRaw);
+
         if (!emailRaw || !senhaRaw) {
             alertEl.textContent = "Preencha seu e-mail e sua senha para entrar.";
             alertEl.hidden = false;
@@ -1583,6 +1588,8 @@
     function bindEvents() {
         // Login & Mostrar/Ocultar senha (delegado para todos os botões de olho)
         $("#loginForm").addEventListener("submit", handleLoginSubmit);
+        $("#loginEmail").addEventListener("input", (e) => e.target.closest(".login-input-box")?.classList.remove("invalid"));
+        $("#loginSenha").addEventListener("input", (e) => e.target.closest(".login-input-box")?.classList.remove("invalid"));
 
         document.addEventListener("click", (e) => {
             const togglePassBtn = e.target.closest("[data-toggle-pass]");
