@@ -1409,7 +1409,7 @@
                     actionBtn = `<button type="button" class="btn-outline-blue" style="padding:4px 10px;font-size:0.8rem;" data-exp-ready="${ord.id}">Liberar Envio</button>`;
                 } else if (ord.status === "pronto") {
                     stageLabel = "Pronto para envio";
-                    actionBtn = `<span style="color:#8ce93a;font-weight:700;">Coleta Liberada &#10003;</span>`;
+                    actionBtn = '<div style="display:flex;gap:8px;align-items:center;"><span style="color:#8ce93a;font-weight:700;">Liberada &#10003;</span><button type="button" class="tiny-edit-btn" data-exp-label="' + ord.id + '">Etiqueta</button></div>';
                 }
 
                 return `
@@ -1904,6 +1904,23 @@
             const closePop = e.target.closest("[data-close-popover]");
             if (closePop) {
                 document.getElementById(closePop.dataset.closePopover).hidden = true;
+                return;
+            }
+
+            const expLabel = e.target.closest("[data-exp-label]");
+            if (expLabel) {
+                const ord = state.orders.find((o) => o.id === expLabel.dataset.expLabel);
+                if (ord) {
+                    $("#printSheetArea").innerHTML =
+                        '<div class="print-doc-box" style="max-width:460px;">' +
+                            '<div class="print-doc-header"><div><h2>ETIQUETA DE EXPEDIÇÃO</h2><small>StockControl Logística</small></div><strong>' + escapeHtml(ord.transportadora) + "</strong></div>" +
+                            "<p><strong>Destinatário:</strong> " + escapeHtml(ord.destinatario) + "</p>" +
+                            "<p><strong>Nota Fiscal:</strong> #" + escapeHtml(ord.numeroNota) + " &bull; <strong>Pedido:</strong> " + escapeHtml(ord.numeroPedido) + "</p>" +
+                            "<p><strong>Volumes:</strong> " + Number(ord.volumes || 1) + " &bull; <strong>Rastreio:</strong> " + escapeHtml(ord.rastreio || "BR000000SC") + "</p>" +
+                            '<div style="margin-top:14px;">' + generateBarcodeSvg(ord.rastreio || ord.numeroNota) + "</div>" +
+                        "</div>";
+                    window.print();
+                }
                 return;
             }
 
