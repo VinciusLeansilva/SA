@@ -1867,6 +1867,70 @@
             );
         });
 
+        // Nova Movimentação Manual e Exportação CSV
+        $("#btnNewManualMov").addEventListener("click", () => {
+            const optionsHtml = state.products
+                .filter((p) => p.status === "feito")
+                .map((p) => '<option value="' + p.id + '">' + escapeHtml(p.nomeCurto || p.nome) + " (" + p.estoque + " un.)</option>")
+                .join("");
+
+            openUtilityModal(
+                "Registrar Movimentação de Estoque",
+                '<div class="ops-field">' +
+                    '<label for="manualMovProd">Produto</label>' +
+                    '<select id="manualMovProd">' + optionsHtml + "</select>" +
+                "</div>" +
+                '<div class="ops-row-2">' +
+                    '<div class="ops-field">' +
+                        '<label for="manualMovType">Tipo</label>' +
+                        '<select id="manualMovType"><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>' +
+                    "</div>" +
+                    '<div class="ops-field">' +
+                        '<label for="manualMovQty">Quantidade</label>' +
+                        '<input type="number" id="manualMovQty" min="1" value="5" required>' +
+                    "</div>" +
+                "</div>",
+                () => {
+                    const p = state.products.find((it) => it.id === $("#manualMovProd").value);
+                    const tipo = $("#manualMovType").value;
+                    const qtd = Math.max(1, parseInt($("#manualMovQty").value, 10) || 1);
+                    if (!p) return;
+                    if (tipo === "saida" && qtd > Number(p.estoque)) {
+                        showToast("Saldo insuficiente em estoque para esta saída.");
+                        return;
+                    }
+                    p.estoque = tipo === "entrada" ? Number(p.estoque) + qtd : Math.max(0, Number(p.estoque) - qtd);
+                    logMovement(tipo, p.nomeCurto || p.nome, qtd);
+                    saveState();
+                    closeUtilityModal();
+                    renderDashboard();
+                    showToast("Movimentação registrada com sucesso.");
+                }
+            );
+        });
+
+        $("#btnExportMovCsv").addEventListener("click", () => {
+            const header = ["Data/Hora", "Tipo", "Produto", "Quantidade", "Usuario"];
+            const rows = state.movements.map((m) => [
+                m.dataHora,
+                m.tipo === "entrada" ? "Entrada" : "Saida",
+                '"' + String(m.produto).replace(/"/g, '""') + '"',
+                (m.tipo === "entrada" ? "+" : "-") + m.quantidade,
+                '"' + String(m.usuario).replace(/"/g, '""') + '"'
+            ]);
+            const csv = "\uFEFF" + [header.join(";"), ...rows.map((r) => r.join(";"))].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "movimentacoes-stockcontrol.csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Relatório CSV exportado.");
+        });
+
         // Buscas em tempo real
         $("#dashboardSearch").addEventListener("input", (e) => renderDashboard(e.target.value));
         $("#locatorSearchInput").addEventListener("input", (e) => renderLocatorTable(e.target.value));
