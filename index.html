@@ -301,6 +301,17 @@
                     </section>
 
                     <section class="movements-card" aria-label="Últimas movimentações de estoque">
+                        <header class="movements-toolbar">
+                            <div class="mov-filter-group" role="tablist" aria-label="Filtrar tipo de movimentação">
+                                <button type="button" class="mov-filter-pill active" data-mov-filter="todos">Todas</button>
+                                <button type="button" class="mov-filter-pill" data-mov-filter="entrada">&darr; Entradas</button>
+                                <button type="button" class="mov-filter-pill" data-mov-filter="saida">&uarr; Saídas</button>
+                            </div>
+                            <div class="mov-actions-group">
+                                <button type="button" id="btnNewManualMov" class="mov-action-btn primary">+ Nova Movimentação</button>
+                                <button type="button" id="btnExportMovCsv" class="mov-action-btn">Exportar CSV</button>
+                            </div>
+                        </header>
                         <div class="table-responsive">
                             <table class="movements-table">
                                 <thead>
