@@ -1102,7 +1102,9 @@
             overlay.hidden = true;
         }
 
+        const carrierFilter = $("#sepCarrierFilter")?.value || "";
         const filtered = state.orders.filter((o) => {
+            if (carrierFilter && o.transportadora !== carrierFilter) return false;
             const matchesTab = o.status === activeSepFilter;
             if (!query) return matchesTab;
             return (
@@ -2025,6 +2027,7 @@
         $("#cadListSortSelect").addEventListener("change", () => renderProductsStripList());
         $("#locatorSearchInput").addEventListener("input", (e) => renderLocatorTable(e.target.value));
         $("#sepSearchInput").addEventListener("input", (e) => renderSeparacaoOrdersList(e.target.value));
+        $("#sepCarrierFilter").addEventListener("change", () => renderSeparacaoOrdersList($("#sepSearchInput").value));
         $("#closeClientOverlayBtn").addEventListener("click", () => {
             $("#sepClientOverlay").hidden = true;
         });
