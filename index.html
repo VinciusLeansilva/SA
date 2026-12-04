@@ -512,8 +512,15 @@
                 <section id="view-separacao" class="view-section" hidden>
                     <!-- SUB-VIEW LISTA DE SEPARAÇÃO (Páginas 9 & 10) -->
                     <div id="sepSubList">
-                        <div class="pill-search-wrap">
+                        <div class="pill-search-wrap sep-search-row">
                             <input type="search" id="sepSearchInput" class="pill-search-input" placeholder="Pesquisar... (ex: Havan, 1385, Correio)" aria-label="Pesquisar pedidos em separação">
+                            <select id="sepCarrierFilter" class="sep-carrier-select" aria-label="Filtrar por transportadora">
+                                <option value="">Todas transportadoras</option>
+                                <option value="Correio">Correio</option>
+                                <option value="Jadlog">Jadlog</option>
+                                <option value="Azul Cargo">Azul Cargo</option>
+                                <option value="Frota Própria">Frota Própria</option>
+                            </select>
                         </div>
 
                         <!-- OVERLAY DE CLIENTE PESQUISADO (Fiel à Página 10 - Havan) -->

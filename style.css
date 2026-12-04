@@ -851,7 +851,20 @@ html[data-theme="light"] .topbar-cmd-trigger {
 .pill-search-wrap {
     display: flex;
     justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
     margin-bottom: 24px;
+}
+
+.sep-carrier-select {
+    height: 48px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-panel-dark);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.92rem;
+    font-weight: 500;
 }
 
 .pill-search-input {
