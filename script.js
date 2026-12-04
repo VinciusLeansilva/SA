@@ -938,6 +938,19 @@
             );
         });
 
+        const activeCorridors = new Set(
+            matches
+                .map((p) => {
+                    const m = String(p.localEstoque).match(/Matriz\s*-\s*([A-D])/i);
+                    return m ? m[1].toUpperCase() : "";
+                })
+                .filter(Boolean)
+        );
+        $(".corridor-chip").forEach((chip) => {
+            const c = chip.dataset.corridor;
+            chip.classList.toggle("active", Boolean(c) && activeCorridors.has(c));
+        });
+
         const tbody = $("#locatorTableBody");
         if (!matches.length) {
             tbody.innerHTML = `<tr><td colspan="3">Nenhum produto localizado para "${escapeHtml(queryRaw)}".</td></tr>`;
@@ -1764,6 +1777,14 @@
                 if (act === "switch-role") toggleDemoRole();
                 if (act === "settings") navigateTo("configuracoes");
                 if (act === "logout") logoutUser();
+                return;
+            }
+
+            const corridorBtn = e.target.closest("[data-corridor]");
+            if (corridorBtn) {
+                const c = corridorBtn.dataset.corridor;
+                $("#locatorSearchInput").value = c ? "Matriz - " + c : "";
+                renderLocatorTable($("#locatorSearchInput").value);
                 return;
             }
 
