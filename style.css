@@ -2323,6 +2323,49 @@ html[data-theme="light"] .white-icon {
     font-size: 0.9rem;
 }
 
+.pass-strength-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 170px;
+}
+
+.pass-strength-track {
+    width: 90px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+.pass-strength-bar {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.pass-strength-bar.weak {
+    width: 34%;
+    background-color: #ef4444;
+}
+
+.pass-strength-bar.medium {
+    width: 68%;
+    background-color: #f59e0b;
+}
+
+.pass-strength-bar.strong {
+    width: 100%;
+    background-color: #22c55e;
+}
+
+.login-input-box.invalid,
+.dark-icon-input.invalid {
+    border-color: var(--accent-red);
+}
+
 /* Lote de Categorias (Página 25) */
 .cat-batch-list {
     display: flex;
