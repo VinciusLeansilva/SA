@@ -1350,9 +1350,22 @@
         }
     }
 
-    function renderUsersAdminTable() {
+    function renderUsersAdminTable(filterText = $("#userFilterInput")?.value || "") {
+        const q = filterText.trim().toLowerCase();
+        const list = state.users.filter((u) => {
+            if (!q) return true;
+            return (
+                u.nome.toLowerCase().includes(q) ||
+                u.email.toLowerCase().includes(q) ||
+                u.cargo.toLowerCase().includes(q)
+            );
+        });
         const tbody = $("#usersAdminTableBody");
-        tbody.innerHTML = state.users
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="4">Nenhum usuário corresponde ao filtro.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list
             .map(
                 (u) => `
                 <tr>
@@ -1940,6 +1953,7 @@
         });
 
         // Gerenciar Usuários (Páginas 19 a 21)
+        $("#userFilterInput").addEventListener("input", (e) => renderUsersAdminTable(e.target.value));
         $("#btnGoAddUser").addEventListener("click", () => openConfigSubView("userAdd"));
         $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
         $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
