@@ -1395,7 +1395,7 @@
     function renderExpedicao() {
         const tbody = $("#expedicaoTableBody");
         if (!state.orders.length) {
-            tbody.innerHTML = `<tr><td colspan="6">Nenhum pedido disponível para expedição.</td></tr>`;
+            tbody.innerHTML = '<tr><td colspan="7">Nenhum pedido disponível para expedição.</td></tr>';
             return;
         }
 
@@ -1418,6 +1418,7 @@
                         <td>${escapeHtml(ord.destinatario)}</td>
                         <td>${Number(ord.volumes || 1)} vol.</td>
                         <td>${escapeHtml(ord.transportadora)}</td>
+                        <td><code>${escapeHtml(ord.rastreio || "Aguardando")}</code></td>
                         <td>${stageLabel}</td>
                         <td>${actionBtn}</td>
                     </tr>
@@ -1918,9 +1919,10 @@
                 const ord = state.orders.find((o) => o.id === expReady.dataset.expReady);
                 if (ord) {
                     ord.status = "pronto";
+                    ord.rastreio = ord.rastreio || ("BR" + String(Date.now()).slice(-7) + ord.numeroNota.slice(-2) + "SC");
                     saveState();
                     renderExpedicao();
-                    showToast(`Nota #${ord.numeroNota} liberada para envio!`);
+                    showToast("Nota #" + ord.numeroNota + " liberada! Rastreio: " + ord.rastreio);
                 }
                 return;
             }
