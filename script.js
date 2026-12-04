@@ -1,519 +1,1934 @@
-const usuariosTeste = [
-    { nome: 'Vinicius Leandro', email: 'gerente@gmail.com', senha: '123456', cargo: 'Gerente' },
-    { nome: 'Felipe', email: 'usuario@gmail.com', senha: '123456', cargo: 'Usuário' }
-];
+/**
+ * StockControl — Controle Inteligente de Estoque
+ * Arquitetura Front-end Vanilla ES6+ com Estado Reativo Simples e Persistência em localStorage
+ */
+(() => {
+    "use strict";
 
-const categoriasIniciais = [
-    'Notebooks e PCs',
-    'Hardware e Peças',
-    'Periféricos Gamer',
-    'Monitores e Vídeo',
-    'Redes e Conectividade'
-];
+    const STORAGE_KEY = "stockcontrol_spa_v1";
+    const REMEMBER_KEY = "stockcontrol_remember_email";
 
-const produtosIniciais = [
-    { id: 'prod_1', nome: 'Notebook Dell Inspiron 15 i7 16GB', sku: 'NB-DELL-I7', preco: 4299.90, estoque: 14, estoqueMinimo: 5, fornecedor: 'Dell Brasil', localizacao: 'Rack A - Nível 01', categoria: 'Notebooks e PCs', descricao: 'Intel Core i7, 16GB RAM, SSD 512GB NVMe.', status: 'publicado' },
-    { id: 'prod_2', nome: 'Placa de Vídeo RTX 4060 8GB', sku: 'GPU-RTX-4060', preco: 2199.00, estoque: 4, estoqueMinimo: 6, fornecedor: 'NVIDIA Partner', localizacao: 'Cofre B - Prateleira 02', categoria: 'Hardware e Peças', descricao: 'GDDR6 8GB Dual Fan Ray Tracing.', status: 'publicado' },
-    { id: 'prod_3', nome: 'SSD NVMe M.2 1TB Kingston', sku: 'SSD-KIN-1TB', preco: 389.90, estoque: 42, estoqueMinimo: 10, fornecedor: 'Kingston Tech', localizacao: 'Gaveta C - Caixa 04', categoria: 'Hardware e Peças', descricao: 'Leitura 3500MB/s PCIe 4.0.', status: 'publicado' },
-    { id: 'prod_4', nome: 'Monitor Gamer LG UltraGear 24" 144Hz', sku: 'MON-LG-144', preco: 899.90, estoque: 18, estoqueMinimo: 5, fornecedor: 'LG Electronics', localizacao: 'Corredor D - Base 01', categoria: 'Monitores e Vídeo', descricao: 'Painel IPS Full HD 1ms FreeSync.', status: 'publicado' },
-    { id: 'prod_5', nome: 'Teclado Mecânico RGB Switch Blue', sku: 'TEC-RGB-01', preco: 329.90, estoque: 35, estoqueMinimo: 10, fornecedor: 'Redragon', localizacao: 'Rack E - Prateleira 03', categoria: 'Periféricos Gamer', descricao: 'ABNT2 com iluminação RGB.', status: 'publicado' },
-    { id: 'prod_6', nome: 'Mouse Gamer Sem Fio Logitech G305', sku: 'MOU-LOG-305', preco: 249.90, estoque: 3, estoqueMinimo: 8, fornecedor: 'Logitech', localizacao: 'Rack E - Prateleira 04', categoria: 'Periféricos Gamer', descricao: 'Sensor HERO 12.000 DPI Lightspeed.', status: 'publicado' },
-    { id: 'prod_7', nome: 'Memória RAM 16GB DDR5 5200MHz', sku: 'RAM-COR-16', preco: 419.00, estoque: 22, estoqueMinimo: 8, fornecedor: 'Corsair', localizacao: 'Gaveta C - Caixa 01', categoria: 'Hardware e Peças', descricao: 'Vengeance DDR5 alta performance.', status: 'publicado' },
-    { id: 'prod_8', nome: 'Roteador Wi-Fi 6 TP-Link AX1800', sku: 'ROT-TPL-W6', preco: 359.90, estoque: 2, estoqueMinimo: 5, fornecedor: 'TP-Link', localizacao: 'Rack F - Prateleira 01', categoria: 'Redes e Conectividade', descricao: 'Dual Band Gigabit 4 antenas.', status: 'rascunho' }
-];
-
-const movimentacoesIniciais = [
-    { dataHora: '01/12/2026 19:20', tipo: 'entrada', produto: 'SSD NVMe M.2 1TB Kingston', quantidade: 30, usuario: 'Vinicius Leandro' },
-    { dataHora: '01/12/2026 18:05', tipo: 'saida', produto: 'Placa de Vídeo RTX 4060 8GB', quantidade: 3, usuario: 'Felipe' },
-    { dataHora: '01/12/2026 16:40', tipo: 'entrada', produto: 'Notebook Dell Inspiron 15 i7 16GB', quantidade: 10, usuario: 'Vinicius Leandro' },
-    { dataHora: '30/11/2026 14:15', tipo: 'saida', produto: 'Mouse Gamer Sem Fio Logitech G305', quantidade: 5, usuario: 'Felipe' }
-];
-
-const pedidosIniciais = [
-    { id: 'ped_1', numero: '2041', destinatario: 'KaBuM! Tech', transportadora: 'Jadlog', dataEmissao: '2026-12-01', produtoId: 'prod_3', produtoNome: 'SSD NVMe M.2 1TB Kingston', quantidade: 10, volumes: '-', status: 'em_separacao' },
-    { id: 'ped_2', numero: '2042', destinatario: 'Pichau Info', transportadora: 'Correios Sedex', dataEmissao: '2026-12-01', produtoId: 'prod_4', produtoNome: 'Monitor Gamer LG UltraGear 24" 144Hz', quantidade: 4, volumes: '-', status: 'em_separacao' }
-];
-
-function el(id) { return document.getElementById(id); }
-function ler(chave, padrao) { return JSON.parse(localStorage.getItem(chave)) || padrao; }
-function salvar(chave, valor) { localStorage.setItem(chave, JSON.stringify(valor)); }
-function limpo(t) { return String(t || '').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-function mostrarAviso(box, texto, tipo) {
-    if (!box) return;
-    box.textContent = texto;
-    box.className = 'alerta-msg ' + (tipo === 'erro' ? 'alerta-erro' : 'alerta-sucesso');
-}
-
-function registrarMov(produto, tipo, quantidade) {
-    let user = ler('sc_usuario_ativo', { nome: 'Vinicius Leandro' });
-    let lista = ler('sc_v2_movs', []);
-    lista.unshift({ dataHora: obterDataHoraAtual(), tipo: tipo, produto: produto, quantidade: quantidade, usuario: user.nome });
-    salvar('sc_v2_movs', lista.slice(0, 20));
-}
-
-function ehGerente() {
-    let u = ler('sc_usuario_ativo', null);
-    return u && u.cargo === 'Gerente';
-}
-
-function iniciarBase() {
-    if (!localStorage.getItem('sc_v2_categorias')) salvar('sc_v2_categorias', categoriasIniciais);
-    if (!localStorage.getItem('sc_v2_produtos')) salvar('sc_v2_produtos', produtosIniciais);
-    if (!localStorage.getItem('sc_v2_movs')) salvar('sc_v2_movs', movimentacoesIniciais);
-    if (!localStorage.getItem('sc_v2_pedidos')) salvar('sc_v2_pedidos', pedidosIniciais);
-
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc_tema') || 'dark');
-
-    if (el('formLogin')) return true;
-
-    let u = ler('sc_usuario_ativo', null);
-    if (!u) {
-        location.href = 'login.html';
-        return false;
-    }
-
-    if (el('btnMenu') && el('sidebar')) {
-        el('btnMenu').onclick = function () { el('sidebar').classList.toggle('aberta'); };
-    }
-
-    document.querySelectorAll('a[href="login.html"]').forEach(function (link) {
-        link.onclick = function () { localStorage.removeItem('sc_usuario_ativo'); };
+    /* ======================================================================
+       1. DADOS INICIAIS REALISTAS (Extraídos fielmente do PDF - Páginas 3 a 25)
+       ====================================================================== */
+    const createInitialState = () => ({
+        theme: "dark",
+        baseStockOffset: 1137, // Soma com os 111 itens dos produtos iniciais = 1.248 (Página 3)
+        baseLowStockCount: 23, // Página 3: 23 itens com baixo estoque
+        currentUser: null,
+        users: [
+            { id: "u1", nome: "Felipe", email: "Estoquista@gmail.com", telefone: "(47) 99110-1001", cargo: "Estoquista", senha: "123" },
+            { id: "u2", nome: "Vitor", email: "Assistente@gmail.com", telefone: "(47) 99110-1002", cargo: "Assistente", senha: "123" },
+            { id: "u3", nome: "Gustavo", email: "Gerente@gmail.com", telefone: "(47) 99110-1003", cargo: "Gerente", senha: "123" },
+            { id: "u4", nome: "João", email: "Supervisor@gmail.com", telefone: "(47) 99110-1004", cargo: "Supervisor", senha: "123" },
+            { id: "u5", nome: "Maria", email: "Vendedor@gmail.com", telefone: "(47) 99110-1005", cargo: "Vendedor", senha: "123" }
+        ],
+        activities: [
+            { id: "a1", nome: "Felipe", cargo: "Estoquista", logou: "14:23" },
+            { id: "a2", nome: "Vitor", cargo: "Assistente", logou: "12:45" },
+            { id: "a3", nome: "Gustavo", cargo: "Gerente", logou: "10:20" },
+            { id: "a4", nome: "João", cargo: "Supervisor", logou: "09:06" },
+            { id: "a5", nome: "Maria", cargo: "Vendedor", logou: "08:06" }
+        ],
+        categories: [
+            { id: "c1", nome: "Dispositivos e Wearables" },
+            { id: "c2", nome: "Periféricos e Acessórios" },
+            { id: "c3", nome: "Componentes e Peças" },
+            { id: "c4", nome: "Casa Inteligente" },
+            { id: "c5", nome: "Serviços especializados" }
+        ],
+        movements: [
+            { id: "m1", dataHora: "20/05/2024 10:45", tipo: "entrada", produto: "Teclado Mecânico RGB", quantidade: 50, usuario: "Administrador" },
+            { id: "m2", dataHora: "20/05/2024 09:30", tipo: "saida", produto: "Mouse Gamer Pro", quantidade: 15, usuario: "Administrador" },
+            { id: "m3", dataHora: "20/05/2024 08:15", tipo: "entrada", produto: "Monitor 24\" Full HD", quantidade: 20, usuario: "João Silva" },
+            { id: "m4", dataHora: "19/05/2024 16:50", tipo: "saida", produto: "Headset Bluetooth", quantidade: 10, usuario: "Maria Souza" },
+            { id: "m5", dataHora: "19/05/2024 14:20", tipo: "entrada", produto: "Cadeira Escritório Premium", quantidade: 5, usuario: "Administrador" }
+        ],
+        products: [
+            {
+                id: "p1",
+                status: "feito",
+                nome: "Tampa Móvel de Vidro da Lavadora Brastemp",
+                nomeCurto: "Tampa Móvel Brastemp",
+                sku: "W11225557",
+                preco: 287.99,
+                estoque: 36,
+                promoDia: "Dia",
+                promoPreco: "Preço",
+                codBarras: "7891129255571",
+                codBarrasAlt: "7891129548480",
+                fornecedor: "Whirlpool S.A.",
+                plataforma: "Mercado Livre",
+                localEstoque: "Matriz - A 21 Caixa 5/ Filial C22",
+                imagemUrl: "img/logo.png",
+                breveDescricao: "Esta tampa é do tipo móvel superior, com acabamento seguro, indicada para a reposição e manutenção de lavadoras residenciais",
+                descricaoCompleta: [
+                    "Marca: Brastemp / Whirlpool",
+                    "Código: W11225557 (Substituído por W11393157)",
+                    "Tipo: Tampa móvel superior",
+                    "Material: Vidro temperado e acabamento plástico",
+                    "Capacidade: 12kg / 13kg / 14kg",
+                    "Cor: Borda cinza-escuro e vidro transparente",
+                    "Conexão: Dispositivo de segurança mecânico para interrupção de ciclo",
+                    "Modelos compatíveis:",
+                    "BWK12A, BWK12ABANA, BWK12ABBNA,",
+                    "BWK13A, BWK13AB,",
+                    "BWK14A, BWK14ABANA, BWK14ABBNA [1, 2, 3, 4, 5, 6, 7, 8]"
+                ].join("\n")
+            },
+            {
+                id: "p2",
+                status: "feito",
+                nome: "Filtro Secadora Brastemp Original",
+                nomeCurto: "Filtro Secadora Brastemp",
+                sku: "326043145",
+                preco: 64.90,
+                estoque: 18,
+                promoDia: "Semanal",
+                promoPreco: "R$59,90",
+                codBarras: "7891129043145",
+                codBarrasAlt: "",
+                fornecedor: "Whirlpool S.A.",
+                plataforma: "Mercado Livre",
+                localEstoque: "Matriz - B 04 Caixa 2/ Filial A10",
+                imagemUrl: "img/logo.png",
+                breveDescricao: "Filtro retentor de fiapos original para secadoras de roupas residenciais Brastemp.",
+                descricaoCompleta: [
+                    "Marca: Brastemp / Whirlpool",
+                    "Código: 326043145",
+                    "Tipo: Filtro coletor de fiapos",
+                    "Material: Malha de nylon de alta resistência e estrutura ABS",
+                    "Modelos compatíveis: BSI24A, BSI24B, BSR24B"
+                ].join("\n")
+            },
+            {
+                id: "p3",
+                status: "feito",
+                nome: "Válvula Dupla de Entrada Lavadora Brastemp",
+                nomeCurto: "Válvula Lavadora Brastemp",
+                sku: "W11245250",
+                preco: 49.99,
+                estoque: 42,
+                promoDia: "Dia",
+                promoPreco: "R$44,90",
+                codBarras: "7891129245250",
+                codBarrasAlt: "",
+                fornecedor: "Whirlpool S.A.",
+                plataforma: "Mercado Livre",
+                localEstoque: "Matriz - C 12 Caixa 8/ Filial B05",
+                imagemUrl: "img/logo.png",
+                breveDescricao: "Válvula solenóide dupla para controle preciso do fluxo de entrada de água na lavadora.",
+                descricaoCompleta: [
+                    "Marca: Brastemp / Consul",
+                    "Código: W11245250",
+                    "Tensão: 127V / 220V conforme lote",
+                    "Vias: 2 vias rosqueáveis padrão 3/4"
+                ].join("\n")
+            },
+            {
+                id: "p4",
+                status: "feito",
+                nome: "Tampa Móvel Lavadora Brastemp Bwg11",
+                nomeCurto: "Tampa Brastemp Bwg11",
+                sku: "W10512610",
+                preco: 239.90,
+                estoque: 15,
+                promoDia: "Dia",
+                promoPreco: "Preço",
+                codBarras: "7891129051261",
+                codBarrasAlt: "",
+                fornecedor: "Whirlpool S.A.",
+                plataforma: "Mercado Livre",
+                localEstoque: "Matriz - A 22 Caixa 1/ Filial C24",
+                imagemUrl: "img/logo.png",
+                breveDescricao: "Tampa móvel completa com vidro temperado para lavadoras linha Ative 11kg.",
+                descricaoCompleta: [
+                    "Marca: Brastemp",
+                    "Código: W10512610",
+                    "Material: Vidro temperado com puxador ergonômico",
+                    "Compatibilidade: BWG11AB, BWG11AR, BWH11AB"
+                ].join("\n")
+            },
+            {
+                id: "p5",
+                status: "rascunho",
+                nome: "Placa Interface Lavadora Brastemp Bwk12 (Rascunho)",
+                nomeCurto: "Placa Interface Bwk12",
+                sku: "W11302410",
+                preco: 179.90,
+                estoque: 8,
+                promoDia: "Dia",
+                promoPreco: "Preço",
+                codBarras: "7891129302410",
+                codBarrasAlt: "",
+                fornecedor: "Whirlpool S.A.",
+                plataforma: "Mercado Livre",
+                localEstoque: "Matriz - D 03 Caixa 4",
+                imagemUrl: "img/logo.png",
+                breveDescricao: "Cadastro técnico em revisão aguardando conferência de lote.",
+                descricaoCompleta: "Marca: Brastemp\nCódigo: W11302410\nStatus: Em validação fiscal"
+            }
+        ],
+        orders: [
+            {
+                id: "o1",
+                numeroPedido: "1385",
+                numeroNota: "1351",
+                destinatario: "Havan.SA",
+                clienteCurto: "Havan",
+                codigoInterno: "I0159",
+                categoriaItem: "Máquina de lavar",
+                localizacaoCurta: "A-01",
+                dataEntrada: "25/05/2026",
+                dataPedido: "29/05/2026",
+                dataEmissao: "09/06/2026",
+                transportadora: "Correio",
+                status: "aguardando", // aguardando | separado | pronto
+                volumes: 1,
+                items: [
+                    {
+                        id: "oi1",
+                        produto: "Tampa Móvel de Vidro da Lavadora Brastemp",
+                        produtoCurto: "Tampa de",
+                        sku: "W11225557",
+                        quantidade: 10,
+                        estoqueCliente: 15,
+                        transportadora: "Correio"
+                    }
+                ]
+            }
+        ],
+        tickets: [
+            {
+                id: "t1",
+                setor: "Separação / Endereçamento",
+                mensagem: "Conferência periódica concluída no corredor Matriz A-21.",
+                autor: "Felipe (Estoquista)",
+                horario: "14:30"
+            }
+        ]
     });
 
-    if (!ehGerente()) {
-        document.querySelectorAll('a[href="configuracoes.html"]').forEach(function (link) {
-            link.classList.add('oculto');
-        });
-    }
+    /* ======================================================================
+       2. ESTADO EM MEMÓRIA E VARIÁVEIS DE NAVEGAÇÃO
+       ====================================================================== */
+    let state = loadState();
+    let activeView = "dashboard";
+    let activeCadMode = "form"; // form | feitos | rascunhos | estoque | local
+    let selectedProductId = state.products[0]?.id || null;
+    let activeSepFilter = "aguardando";
+    let selectedOrderId = state.orders[0]?.id || null;
+    let selectedOrderItemId = null;
+    let pendingNewUser = null;
+    let toastTimer = null;
+    let utilityModalHandler = null;
 
-    if (el('perfilNome')) el('perfilNome').textContent = u.nome;
-    if (el('perfilCargo')) el('perfilCargo').textContent = u.cargo;
-    if (el('perfilInicial')) el('perfilInicial').textContent = u.nome.charAt(0).toUpperCase();
-    if (el('tituloBoasVindas')) el('tituloBoasVindas').textContent = 'Bem-vindo, ' + u.nome + '!';
-    return true;
-}
-
-function iniciarPainel() {
-    if (!el('painelTotalUnidades')) return;
-    let produtos = ler('sc_v2_produtos', []);
-    let movs = ler('sc_v2_movs', []);
-    let total = 0, valorTotal = 0, baixo = 0;
-
-    for (let p of produtos) {
-        total += Number(p.estoque);
-        valorTotal += Number(p.estoque) * Number(p.preco);
-        if (p.estoque <= p.estoqueMinimo) baixo++;
-    }
-
-    el('painelTotalUnidades').textContent = total;
-    el('painelTotalCadastros').textContent = produtos.length + ' itens cadastrados';
-    if (el('painelValorTotal')) el('painelValorTotal').textContent = formatarMoeda(valorTotal);
-    el('painelBaixoEstoque').textContent = baixo;
-
-    let html = '';
-    for (let m of movs.slice(0, 6)) {
-        let ent = m.tipo === 'entrada';
-        html += `<tr>
-            <td>${limpo(m.dataHora)}</td>
-            <td><span class="selo ${ent ? 'selo-verde' : 'selo-azul'}">${ent ? 'Entrada' : 'Saída'}</span></td>
-            <td>${limpo(m.produto)}</td>
-            <td><span class="${ent ? 'txt-verde' : 'txt-vermelho'}">${ent ? '+' : '-'}${m.quantidade} un.</span></td>
-            <td>${limpo(m.usuario)}</td>
-        </tr>`;
-    }
-    el('corpoMovimentacoes').innerHTML = html || '<tr><td colspan="5">Sem movimentações.</td></tr>';
-}
-
-function iniciarProdutos() {
-    let lista = el('listaProdutosContainer');
-    if (!lista) return;
-
-    let aba = 'feitos', statusEnvio = 'publicado';
-    let form = el('formProduto'), secaoForm = el('secaoFormularioProduto'), aviso = el('avisoProdutos');
-    let busca = el('campoBuscaProdutos'), filtroCat = el('filtroCategoriaLista'), selCat = el('prodCategoria');
-
-    let params = new URLSearchParams(location.search);
-    if (params.get('filtro') === 'baixo') aba = 'baixo';
-    if (params.get('q')) busca.value = params.get('q');
-
-    function carregarCats() {
-        let cats = ler('sc_v2_categorias', categoriasIniciais);
-        selCat.innerHTML = '';
-        filtroCat.innerHTML = '<option value="">Todas as categorias</option>';
-        for (let c of cats) {
-            selCat.innerHTML += `<option value="${limpo(c)}">${limpo(c)}</option>`;
-            filtroCat.innerHTML += `<option value="${limpo(c)}">${limpo(c)}</option>`;
+    /* ======================================================================
+       3. FUNÇÕES UTILITÁRIAS PURAS
+       ====================================================================== */
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return createInitialState();
+            const parsed = JSON.parse(raw);
+            return { ...createInitialState(), ...parsed };
+        } catch {
+            return createInitialState();
         }
     }
 
-    function desenhar() {
-        let produtos = ler('sc_v2_produtos', []);
-        let q = busca.value.trim().toLowerCase();
-        let cat = filtroCat.value;
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+            // Falha silenciosa se quota do navegador estiver restrita
+        }
+    }
 
-        document.querySelectorAll('[data-aba-prod]').forEach(function (b) {
-            b.classList.toggle('ativo', b.dataset.abaProd === aba);
-        });
+    function uid(prefix = "id") {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
 
-        let filtrados = produtos.filter(function (p) {
-            if (aba === 'baixo' && p.estoque > p.estoqueMinimo) return false;
-            if (aba === 'rascunho' && p.status !== 'rascunho') return false;
-            if (aba === 'feitos' && p.status === 'rascunho') return false;
-            if (cat && p.categoria !== cat) return false;
-            return !q || (p.nome + ' ' + p.sku + ' ' + (p.localizacao || '')).toLowerCase().includes(q);
-        });
+    function escapeHtml(value) {
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
 
-        if (aba === 'local') {
-            lista.classList.add('oculto');
-            el('tabelaLocalContainer').classList.remove('oculto');
-            let linhas = filtrados.map(function (p) {
-                return `<tr><td>${limpo(p.nome)}</td><td><span class="selo selo-azul">${limpo(p.sku)}</span></td><td>${limpo(p.categoria)}</td><td>${p.estoque} un.</td><td><strong>${limpo(p.localizacao || '-')}</strong></td></tr>`;
-            }).join('');
-            el('corpoTabelaLocal').innerHTML = linhas || '<tr><td colspan="5">Nenhum produto.</td></tr>';
+    function formatBRL(num) {
+        const val = Number(num) || 0;
+        return "R$" + val.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function parseBRL(text) {
+        const cleaned = String(text ?? "")
+            .replace(/[^\d,.-]/g, "")
+            .replace(/\./g, "")
+            .replace(",", ".");
+        const parsed = parseFloat(cleaned);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
+
+    function parseStockInt(text) {
+        const match = String(text ?? "").match(/\d+/);
+        return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function nowTimeHHMM() {
+        return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function nowDateTimeBR() {
+        const d = new Date();
+        return `${d.toLocaleDateString("pt-BR")} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function todayBR() {
+        return new Date().toLocaleDateString("pt-BR");
+    }
+
+    function isManagerRole(user = state.currentUser) {
+        if (!user) return false;
+        return String(user.cargo).toLowerCase() === "gerente";
+    }
+
+    function $(selector, root = document) {
+        return root.querySelector(selector);
+    }
+
+    function $$(selector, root = document) {
+        return Array.from(root.querySelectorAll(selector));
+    }
+
+    /* ======================================================================
+       4. FEEDBACK VISUAL (Toast Página 17 & Tema Claro/Escuro Página 18)
+       ====================================================================== */
+    function showToast(message) {
+        const toast = $("#appToast");
+        const textEl = $("#toastMessage");
+        if (!toast || !textEl) return;
+
+        textEl.textContent = message;
+        toast.hidden = false;
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.hidden = true;
+        }, 3800);
+    }
+
+    function applyTheme(theme) {
+        state.theme = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", state.theme);
+        const switchBtn = $("#themeSwitchBtn");
+        if (switchBtn) {
+            switchBtn.setAttribute("aria-checked", state.theme === "dark" ? "true" : "false");
+        }
+        saveState();
+    }
+
+    /* ======================================================================
+       5. AUTENTICAÇÃO E CONTROLE DE ACESSO POR CARGO (RBAC: Páginas 2, 3, 4, 18)
+       ====================================================================== */
+    function syncAuthUI() {
+        const loginView = $("#loginView");
+        const appShell = $("#appShell");
+
+        if (!state.currentUser) {
+            appShell.hidden = true;
+            loginView.hidden = false;
+            const savedEmail = localStorage.getItem(REMEMBER_KEY);
+            if (savedEmail) {
+                $("#loginEmail").value = savedEmail;
+                $("#loginRemember").checked = true;
+            }
             return;
         }
 
-        el('tabelaLocalContainer').classList.add('oculto');
-        lista.classList.remove('oculto');
+        loginView.hidden = true;
+        appShell.hidden = false;
 
-        let gerente = ehGerente();
-        if (!gerente && el('btnAbrirNovoProduto')) el('btnAbrirNovoProduto').classList.add('oculto');
+        // Atualiza Avatar e Cargo no topo direito (Páginas 3, 4 e 18)
+        $("#headerRoleLabel").textContent = state.currentUser.cargo;
+        $("#dropdownUserName").textContent = state.currentUser.nome;
+        $("#dropdownUserEmail").textContent = state.currentUser.email;
 
-        lista.innerHTML = filtrados.map(function (p) {
-            let botoesGerente = gerente
-                ? `<button type="button" class="btn btn-azul btn-pequeno" data-acao="editar" data-id="${p.id}">Editar</button>
-                   <button type="button" class="btn btn-vermelho btn-pequeno" data-acao="excluir" data-id="${p.id}">Excluir</button>`
-                : '';
-            return `<article class="linha-produto">
-                <div><span>${limpo(p.categoria)}</span><strong>${limpo(p.nome)}</strong></div>
-                <div><span>SKU</span><span class="selo selo-azul">${limpo(p.sku)}</span></div>
-                <div><span>Preço</span><strong>${formatarMoeda(p.preco)}</strong></div>
-                <div><span>Estoque</span><strong class="${p.estoque <= p.estoqueMinimo ? 'txt-vermelho' : 'txt-verde'}">${p.estoque} un.</strong></div>
-                <div class="acoes-item">
-                    <button type="button" class="btn btn-verde btn-pequeno" data-acao="entrada" data-id="${p.id}">+1</button>
-                    <button type="button" class="btn btn-cinza btn-pequeno" data-acao="saida" data-id="${p.id}">-1</button>
-                    ${botoesGerente}
-                </div>
-            </article>`;
-        }).join('') || '<p>Nenhum produto encontrado.</p>';
-    }
+        // Aplica regra explícita das Páginas 3 vs 4: Assistente não vê Vendas nem Cadastros
+        const managerAccess = isManagerRole();
+        $$("[data-role-guard='gerente']").forEach((item) => {
+            item.hidden = !managerAccess;
+        });
 
-    document.querySelectorAll('[data-aba-prod]').forEach(function (b) {
-        b.onclick = function () { aba = b.dataset.abaProd; desenhar(); };
-    });
-
-    el('btnAbrirNovoProduto').onclick = function () {
-        aviso.className = 'alerta-msg oculto';
-        form.reset();
-        el('prodId').value = '';
-        el('tituloFormProd').textContent = 'Novo produto de tecnologia';
-        secaoForm.classList.remove('oculto');
-    };
-
-    el('btnFecharFormProd').onclick = function () { secaoForm.classList.add('oculto'); };
-
-    form.querySelectorAll('button[type="submit"]').forEach(function (b) {
-        b.onclick = function () { statusEnvio = b.dataset.status || 'publicado'; };
-    });
-
-    form.onsubmit = function (e) {
-        e.preventDefault();
-        let id = el('prodId').value;
-        let dados = {
-            id: id || gerarId('prod'),
-            nome: el('prodNome').value.trim(),
-            sku: el('prodSku').value.trim().toUpperCase(),
-            preco: Number(el('prodPreco').value),
-            estoque: Number(el('prodEstoque').value),
-            estoqueMinimo: Number(el('prodMinimo').value),
-            categoria: selCat.value,
-            fornecedor: el('prodFornecedor').value.trim(),
-            localizacao: el('prodLocalizacao').value.trim(),
-            descricao: el('prodDescricao').value.trim(),
-            status: statusEnvio
-        };
-
-        if (!dados.nome || !dados.sku || dados.preco < 0 || dados.estoque < 0) {
-            return mostrarAviso(aviso, 'Preencha os campos corretamente!', 'erro');
-        }
-
-        let produtos = ler('sc_v2_produtos', []);
-        if (id) {
-            produtos = produtos.map(function (p) { return p.id === id ? dados : p; });
-            mostrarAviso(aviso, 'Produto atualizado!', 'sucesso');
+        // Se o cargo atual não puder acessar a tela ativa, redireciona para o Dashboard
+        if (!managerAccess && (activeView === "vendas" || activeView === "cadastros")) {
+            navigateTo("dashboard");
         } else {
-            produtos.unshift(dados);
-            if (dados.estoque > 0) registrarMov(dados.nome, 'entrada', dados.estoque);
-            mostrarAviso(aviso, 'Produto salvo!', 'sucesso');
+            navigateTo(activeView);
         }
-
-        salvar('sc_v2_produtos', produtos);
-        secaoForm.classList.add('oculto');
-        aba = statusEnvio === 'rascunho' ? 'rascunho' : 'feitos';
-        desenhar();
-    };
-
-    lista.onclick = function (e) {
-        let acao = e.target.dataset.acao, id = e.target.dataset.id;
-        if (!acao || !id) return;
-        let produtos = ler('sc_v2_produtos', []);
-        let item = produtos.find(function (p) { return p.id === id; });
-        if (!item) return;
-
-        if (acao === 'entrada' || acao === 'saida') {
-            if (acao === 'saida' && item.estoque <= 0) return mostrarAviso(aviso, 'Estoque zerado!', 'erro');
-            item.estoque += acao === 'entrada' ? 1 : -1;
-            salvar('sc_v2_produtos', produtos);
-            registrarMov(item.nome, acao, 1);
-            desenhar();
-        } else if (acao === 'editar') {
-            el('prodId').value = item.id;
-            el('prodNome').value = item.nome;
-            el('prodSku').value = item.sku;
-            el('prodPreco').value = item.preco;
-            el('prodEstoque').value = item.estoque;
-            el('prodMinimo').value = item.estoqueMinimo;
-            selCat.value = item.categoria;
-            el('prodFornecedor').value = item.fornecedor || '';
-            el('prodLocalizacao').value = item.localizacao || '';
-            el('prodDescricao').value = item.descricao || '';
-            el('tituloFormProd').textContent = 'Editar produto';
-            secaoForm.classList.remove('oculto');
-        } else if (acao === 'excluir' && confirm('Excluir "' + item.nome + '"?')) {
-            salvar('sc_v2_produtos', produtos.filter(function (p) { return p.id !== id; }));
-            desenhar();
-        }
-    };
-
-    busca.oninput = desenhar;
-    filtroCat.onchange = desenhar;
-    carregarCats();
-    desenhar();
-}
-
-function iniciarPedidos() {
-    let corpo = el('corpoTabelaPedidos');
-    if (!corpo) return;
-
-    let etapa = 'em_separacao', aviso = el('avisoPedidos'), selProd = el('pedProduto'), busca = el('campoBuscaPedidos');
-    let rotulos = { em_separacao: 'Em separação', separado: 'Separado', pronto_envio: 'Pronto p/ envio', enviado: 'Enviado' };
-    el('pedData').value = new Date().toISOString().slice(0, 10);
-
-    function carregarProdutos() {
-        let prods = ler('sc_v2_produtos', []).filter(function (p) { return p.status !== 'rascunho'; });
-        selProd.innerHTML = prods.map(function (p) {
-            return `<option value="${p.id}">${limpo(p.nome)} (${p.estoque} un.)</option>`;
-        }).join('');
     }
 
-    function desenhar() {
-        let pedidos = ler('sc_v2_pedidos', []);
-        let q = busca.value.trim().toLowerCase();
+    function handleLoginSubmit(event) {
+        event.preventDefault();
+        const emailRaw = $("#loginEmail").value.trim();
+        const senhaRaw = $("#loginSenha").value.trim();
+        const alertEl = $("#loginAlert");
 
-        el('contEmSeparacao').textContent = pedidos.filter(function (p) { return p.status === 'em_separacao'; }).length;
-        el('contSeparado').textContent = pedidos.filter(function (p) { return p.status === 'separado'; }).length;
-        el('contProntoEnvio').textContent = pedidos.filter(function (p) { return p.status === 'pronto_envio'; }).length;
-        el('contEnviado').textContent = pedidos.filter(function (p) { return p.status === 'enviado'; }).length;
+        if (!emailRaw || !senhaRaw) {
+            alertEl.textContent = "Preencha seu e-mail e sua senha para entrar.";
+            alertEl.hidden = false;
+            return;
+        }
 
-        document.querySelectorAll('[data-aba-pedido]').forEach(function (b) {
-            b.classList.toggle('ativo', b.dataset.abaPedido === etapa);
+        const matchedUser = state.users.find(
+            (u) => u.email.toLowerCase() === emailRaw.toLowerCase()
+        );
+
+        // Aceita a senha cadastrada do usuário ou a senha universal de demonstração "123456"
+        const validPass = matchedUser && (matchedUser.senha === senhaRaw || senhaRaw === "123456");
+
+        if (!matchedUser || !validPass) {
+            alertEl.textContent = "Credenciais inválidas. Use uma conta cadastrada (ex: Gerente@gmail.com / 123456).";
+            alertEl.hidden = false;
+            return;
+        }
+
+        alertEl.hidden = true;
+
+        if ($("#loginRemember").checked) {
+            localStorage.setItem(REMEMBER_KEY, matchedUser.email);
+        } else {
+            localStorage.removeItem(REMEMBER_KEY);
+        }
+
+        state.currentUser = {
+            id: matchedUser.id,
+            nome: matchedUser.nome,
+            email: matchedUser.email,
+            cargo: matchedUser.cargo
+        };
+
+        // Registra login real no Histórico de Atividades (Página 22)
+        state.activities.unshift({
+            id: uid("act"),
+            nome: matchedUser.nome,
+            cargo: matchedUser.cargo,
+            logou: nowTimeHHMM()
         });
 
-        let filtrados = pedidos.filter(function (p) {
-            return p.status === etapa && (!q || p.numero.toLowerCase().includes(q) || p.destinatario.toLowerCase().includes(q));
-        });
-
-        let gerente = ehGerente();
-        corpo.innerHTML = filtrados.map(function (p) {
-            let btn = '';
-            if (p.status === 'em_separacao') btn = `<button type="button" class="btn btn-azul btn-pequeno" data-acao="separar" data-id="${p.id}">Separar</button>`;
-            if (p.status === 'separado') btn = `<button type="button" class="btn btn-azul btn-pequeno" data-acao="volumes" data-id="${p.id}">Volumes</button>`;
-            if (p.status === 'pronto_envio') btn = `<button type="button" class="btn btn-verde btn-pequeno" data-acao="enviar" data-id="${p.id}">Enviar</button>`;
-            let btnRemover = gerente ? `<button type="button" class="btn btn-vermelho btn-pequeno" data-acao="remover" data-id="${p.id}">Remover</button>` : '';
-            return `<tr>
-                <td>${limpo(p.numero)} (${converterDataBR(p.dataEmissao)})</td>
-                <td>${limpo(p.destinatario)}</td>
-                <td>${limpo(p.produtoNome)} (${p.quantidade} un.)</td>
-                <td>${limpo(p.transportadora)}</td>
-                <td>${limpo(p.volumes)}</td>
-                <td><span class="selo selo-azul">${rotulos[p.status]}</span></td>
-                <td class="acoes-item">${btn}${btnRemover}</td>
-            </tr>`;
-        }).join('') || '<tr><td colspan="7">Nenhum pedido nesta etapa.</td></tr>';
+        saveState();
+        $("#loginSenha").value = "";
+        activeView = "dashboard";
+        syncAuthUI();
+        showToast(`Bem-vindo(a), ${matchedUser.nome} (${matchedUser.cargo})!`);
     }
 
-    el('formNovoPedido').onsubmit = function (e) {
-        e.preventDefault();
-        let num = el('pedNumero').value.trim(), dest = el('pedDestinatario').value.trim();
-        let transp = el('pedTransportadora').value.trim(), qtd = Number(el('pedQuantidade').value);
-        if (!num || !dest || !transp || qtd < 1) return mostrarAviso(aviso, 'Preencha todos os campos!', 'erro');
+    function logoutUser() {
+        state.currentUser = null;
+        saveState();
+        $("#profileDropdown").hidden = true;
+        syncAuthUI();
+    }
 
-        let prod = ler('sc_v2_produtos', []).find(function (p) { return p.id === selProd.value; });
-        let pedidos = ler('sc_v2_pedidos', []);
-        pedidos.unshift({
-            id: gerarId('ped'), numero: num, destinatario: dest, transportadora: transp,
-            dataEmissao: el('pedData').value, produtoId: selProd.value,
-            produtoNome: prod ? prod.nome : 'Produto', quantidade: qtd, volumes: '-', status: 'em_separacao'
-        });
-        salvar('sc_v2_pedidos', pedidos);
-        el('pedNumero').value = '';
-        el('pedDestinatario').value = '';
-        etapa = 'em_separacao';
-        desenhar();
-        mostrarAviso(aviso, 'Pedido criado!', 'sucesso');
-    };
+    function toggleDemoRole() {
+        if (!state.currentUser) return;
+        const targetEmail = isManagerRole() ? "Assistente@gmail.com" : "Gerente@gmail.com";
+        const targetUser = state.users.find((u) => u.email.toLowerCase() === targetEmail.toLowerCase())
+            || (isManagerRole()
+                ? { id: "temp_ass", nome: "Vitor", email: "Assistente@gmail.com", cargo: "Assistente" }
+                : { id: "temp_ger", nome: "Gustavo", email: "Gerente@gmail.com", cargo: "Gerente" });
 
-    corpo.onclick = function (e) {
-        let acao = e.target.dataset.acao, id = e.target.dataset.id;
-        if (!acao || !id) return;
-        let pedidos = ler('sc_v2_pedidos', []);
-        let ped = pedidos.find(function (p) { return p.id === id; });
-        if (!ped) return;
+        state.currentUser = {
+            id: targetUser.id,
+            nome: targetUser.nome,
+            email: targetUser.email,
+            cargo: targetUser.cargo
+        };
+        saveState();
+        $("#profileDropdown").hidden = true;
+        syncAuthUI();
+        showToast(`Perfil alternado para ${targetUser.cargo}.`);
+    }
 
-        if (acao === 'separar') {
-            let prods = ler('sc_v2_produtos', []);
-            let prod = prods.find(function (p) { return p.id === ped.produtoId; });
-            if (!prod || prod.estoque < ped.quantidade) return mostrarAviso(aviso, 'Estoque insuficiente!', 'erro');
-            prod.estoque -= ped.quantidade;
-            ped.status = 'separado';
-            salvar('sc_v2_produtos', prods);
-            salvar('sc_v2_pedidos', pedidos);
-            registrarMov(prod.nome, 'saida', ped.quantidade);
-            carregarProdutos();
-            etapa = 'separado';
-        } else if (acao === 'volumes') {
-            let v = prompt('Quantidade de volumes:', '1');
-            if (!v || Number(v) < 1) return;
-            ped.volumes = Number(v);
-            ped.status = 'pronto_envio';
-            salvar('sc_v2_pedidos', pedidos);
-            etapa = 'pronto_envio';
-        } else if (acao === 'enviar' && confirm('Confirmar envio?')) {
-            ped.status = 'enviado';
-            salvar('sc_v2_pedidos', pedidos);
-            etapa = 'enviado';
-        } else if (acao === 'remover' && confirm('Remover pedido?')) {
-            salvar('sc_v2_pedidos', pedidos.filter(function (p) { return p.id !== id; }));
+    /* ======================================================================
+       6. ROTEAMENTO SPA ENTRE AS SEÇÕES
+       ====================================================================== */
+    function navigateTo(viewName) {
+        if (
+            !isManagerRole() &&
+            (viewName === "vendas" || viewName === "cadastros")
+        ) {
+            showToast("Acesso permitido apenas para o cargo Gerente.");
+            return;
         }
-        desenhar();
-    };
 
-    document.querySelectorAll('[data-aba-pedido]').forEach(function (b) {
-        b.onclick = function () { etapa = b.dataset.abaPedido; desenhar(); };
-    });
-    busca.oninput = desenhar;
-    carregarProdutos();
-    desenhar();
-}
+        activeView = viewName;
 
-function iniciarExtras() {
-    if (el('formSuporte')) {
-        el('formSuporte').onsubmit = function (e) {
-            e.preventDefault();
-            if (!el('supNome').value.trim() || !validarEmail(el('supEmail').value) || !el('supMensagem').value.trim()) {
-                return mostrarAviso(el('avisoSuporte'), 'Preencha todos os campos corretamente!', 'erro');
+        $$(".view-section").forEach((sec) => {
+            sec.hidden = sec.id !== `view-${viewName}`;
+        });
+
+        $$(".nav-link").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.nav === viewName);
+        });
+
+        $("#sidebarHamburger").classList.toggle("active", viewName === "dashboard");
+        $("#sidebar").classList.remove("mobile-open");
+        closeAllTransientOverlays();
+
+        // Oculta avatar no topo em telas que ocupam a borda direita com scroll rail (Páginas 5-17, 19-25)
+        const showAvatar = viewName === "dashboard" || viewName === "configuracoes" || viewName === "vendas" || viewName === "suporte";
+        $("#profileWidgetWrap").style.visibility = showAvatar ? "visible" : "visible";
+
+        if (viewName === "dashboard") renderDashboard();
+        if (viewName === "cadastros") renderCadastros();
+        if (viewName === "separacao") renderSeparacao();
+        if (viewName === "vendas") renderVendas();
+        if (viewName === "expedicao") renderExpedicao();
+        if (viewName === "suporte") renderSuporte();
+        if (viewName === "configuracoes") openConfigSubView("home");
+    }
+
+    function closeAllTransientOverlays() {
+        $("#profileDropdown").hidden = true;
+        $("#notaItemMenu").hidden = true;
+        $("#notaConfirmRemoveBox").hidden = true;
+        $("#notaVolumesBox").hidden = true;
+        $$(".top-confirm-popover").forEach((el) => {
+            el.hidden = true;
+        });
+        $$(".item-menu-trigger").forEach((btn) => btn.classList.remove("active"));
+    }
+
+    /* ======================================================================
+       7. MÓDULO DASHBOARD (Páginas 3 & 4)
+       ====================================================================== */
+    function renderDashboard(searchTerm = $("#dashboardSearch")?.value || "") {
+        const activeProducts = state.products.filter((p) => p.status === "feito");
+        const sumProductStock = activeProducts.reduce((acc, p) => acc + (Number(p.estoque) || 0), 0);
+        const totalStockDisplay = Math.max(0, state.baseStockOffset + sumProductStock);
+        const extraLow = activeProducts.filter((p) => Number(p.estoque) > 0 && Number(p.estoque) < 10).length;
+
+        $("#kpiTotalItems").textContent = totalStockDisplay.toLocaleString("pt-BR");
+        $("#kpiLowItems").textContent = (state.baseLowStockCount + extraLow).toLocaleString("pt-BR");
+
+        const query = searchTerm.trim().toLowerCase();
+        const filteredMovs = state.movements.filter((m) => {
+            if (!query) return true;
+            return (
+                m.produto.toLowerCase().includes(query) ||
+                m.usuario.toLowerCase().includes(query) ||
+                m.tipo.toLowerCase().includes(query) ||
+                m.dataHora.toLowerCase().includes(query)
+            );
+        });
+
+        const tbody = $("#movementsTableBody");
+        if (!filteredMovs.length) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;">Nenhuma movimentação encontrada para "${escapeHtml(searchTerm)}".</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filteredMovs
+            .slice(0, 12)
+            .map((mov) => {
+                const isIn = mov.tipo === "entrada";
+                const badgeClass = isIn ? "mov-entrada" : "mov-saida";
+                const badgeText = isIn ? "&darr; Entrada" : "&uarr; Saída";
+                const qtyClass = isIn ? "qty-positive" : "qty-negative";
+                const qtySign = isIn ? "+" : "-";
+                return `
+                    <tr>
+                        <td>${escapeHtml(mov.dataHora)}</td>
+                        <td><span class="mov-badge ${badgeClass}">${badgeText}</span></td>
+                        <td>${escapeHtml(mov.produto)}</td>
+                        <td class="${qtyClass}">${qtySign}${Number(mov.quantidade)} un.</td>
+                        <td>${escapeHtml(mov.usuario)}</td>
+                    </tr>
+                `;
+            })
+            .join("");
+    }
+
+    function logMovement(tipo, produto, quantidade) {
+        state.movements.unshift({
+            id: uid("mov"),
+            dataHora: nowDateTimeBR(),
+            tipo,
+            produto,
+            quantidade: Math.abs(Number(quantidade) || 1),
+            usuario: state.currentUser?.nome || "Administrador"
+        });
+    }
+
+    /* ======================================================================
+       8. MÓDULO CADASTROS DE PRODUTOS (Páginas 5, 6, 7, 8)
+       ====================================================================== */
+    function renderCadastros() {
+        const subForm = $("#cadSubForm");
+        const subList = $("#cadSubList");
+        const subLocal = $("#cadSubLocal");
+
+        subForm.hidden = activeCadMode !== "form";
+        subList.hidden = !["feitos", "rascunhos", "estoque"].includes(activeCadMode);
+        subLocal.hidden = activeCadMode !== "local";
+
+        $$(".cad-action-link").forEach((btn) => {
+            const act = btn.dataset.cadAction;
+            const isActive =
+                (activeCadMode === "feitos" && act === "feitos") ||
+                (activeCadMode === "rascunhos" && act === "rascunhos") ||
+                (activeCadMode === "estoque" && act === "estoque") ||
+                (activeCadMode === "local" && act === "local") ||
+                (activeCadMode === "form" && !selectedProductId && act === "novo");
+            btn.classList.toggle("active", isActive);
+        });
+
+        if (activeCadMode === "form") {
+            populateProductSheet();
+        } else if (activeCadMode === "local") {
+            renderLocatorTable($("#locatorSearchInput").value);
+        } else {
+            renderProductsStripList();
+        }
+    }
+
+    function getSelectedProduct() {
+        return state.products.find((p) => p.id === selectedProductId) || null;
+    }
+
+    function populateProductSheet() {
+        const prod = getSelectedProduct();
+        if (!prod) {
+            $("#prodNameInput").value = "";
+            $("#prodSku").value = "";
+            $("#prodPrice").value = "";
+            $("#prodStock").value = "";
+            $("#prodPromoDay").value = "Dia";
+            $("#prodPromoPrice").value = "Preço";
+            $("#prodBarcode").value = "";
+            $("#prodSupplier").value = "";
+            $("#prodPlatform").value = "Mercado Livre";
+            $("#prodShortDesc").value = "";
+            $("#prodFullDesc").value = "";
+            renderSpecBullets("");
+            return;
+        }
+
+        $("#prodNameInput").value = prod.nome;
+        $("#prodSku").value = prod.sku;
+        $("#prodPrice").value = formatBRL(prod.preco);
+        $("#prodStock").value = `${prod.estoque} produtos`;
+        $("#prodPromoDay").value = prod.promoDia || "Dia";
+        $("#prodPromoPrice").value = prod.promoPreco || "Preço";
+        $("#prodBarcode").value = prod.codBarras;
+        $("#prodSupplier").value = prod.fornecedor;
+        $("#prodPlatform").value = prod.plataforma;
+        $("#prodShortDesc").value = prod.breveDescricao;
+        $("#prodFullDesc").value = prod.descricaoCompleta;
+        renderSpecBullets(prod.descricaoCompleta);
+    }
+
+    function renderSpecBullets(rawText) {
+        const listEl = $("#prodSpecsList");
+        const lines = String(rawText || "")
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean);
+
+        if (!lines.length) {
+            listEl.innerHTML = `<li style="color:#666;">Clique em "Editar ficha" para informar os detalhes técnicos do produto.</li>`;
+            return;
+        }
+
+        listEl.innerHTML = lines
+            .map((line) => {
+                const colonIdx = line.indexOf(":");
+                if (colonIdx > 0 && colonIdx < 28) {
+                    const key = escapeHtml(line.slice(0, colonIdx + 1));
+                    const rest = escapeHtml(line.slice(colonIdx + 1));
+                    return `<li><strong>${key}</strong>${rest}</li>`;
+                }
+                return `<li>${escapeHtml(line)}</li>`;
+            })
+            .join("");
+    }
+
+    function saveProductFromSheet(targetStatus = "feito") {
+        const nome = $("#prodNameInput").value.trim();
+        const sku = $("#prodSku").value.trim();
+
+        if (!nome || !sku) {
+            showToast("Informe ao menos o Nome do produto e o SKU.");
+            return;
+        }
+
+        const preco = parseBRL($("#prodPrice").value);
+        const estoque = parseStockInt($("#prodStock").value);
+        const existing = getSelectedProduct();
+
+        const payload = {
+            id: existing ? existing.id : uid("prod"),
+            status: targetStatus,
+            nome,
+            nomeCurto: nome.length > 28 ? nome.slice(0, 26).trim() : nome,
+            sku,
+            preco,
+            estoque,
+            promoDia: $("#prodPromoDay").value.trim() || "Dia",
+            promoPreco: $("#prodPromoPrice").value.trim() || "Preço",
+            codBarras: $("#prodBarcode").value.trim() || "7890000000000",
+            codBarrasAlt: existing?.codBarrasAlt || "",
+            fornecedor: $("#prodSupplier").value.trim() || "Fornecedor Padrão",
+            plataforma: $("#prodPlatform").value.trim() || "Mercado Livre",
+            localEstoque: existing?.localEstoque || "Matriz - A 01 Caixa 1",
+            imagemUrl: existing?.imagemUrl || "img/logo.png",
+            breveDescricao: $("#prodShortDesc").value.trim(),
+            descricaoCompleta: $("#prodFullDesc").value.trim()
+        };
+
+        if (existing) {
+            const diff = estoque - (Number(existing.estoque) || 0);
+            if (diff !== 0 && targetStatus === "feito") {
+                logMovement(diff > 0 ? "entrada" : "saida", nome, Math.abs(diff));
             }
-            el('formSuporte').reset();
-            mostrarAviso(el('avisoSuporte'), 'Mensagem enviada!', 'sucesso');
-        };
-    }
-
-    if (el('trocarTema')) {
-        if (!ehGerente()) { location.href = 'index.html'; return; }
-        el('trocarTema').checked = document.documentElement.getAttribute('data-theme') !== 'light';
-        el('trocarTema').onchange = function () {
-            let t = el('trocarTema').checked ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', t);
-            localStorage.setItem('sc_tema', t);
-        };
-
-        let u = ler('sc_usuario_ativo', usuariosTeste[0]);
-        el('cfgNome').value = u.nome;
-        el('cfgCargo').value = u.cargo;
-
-        el('formPerfil').onsubmit = function (e) {
-            e.preventDefault();
-            salvar('sc_usuario_ativo', { nome: el('cfgNome').value.trim() || u.nome, email: u.email, cargo: el('cfgCargo').value });
-            iniciarBase();
-            mostrarAviso(el('avisoConfig'), 'Perfil salvo!', 'sucesso');
-        };
-
-        function desenharCats() {
-            let cats = ler('sc_v2_categorias', categoriasIniciais);
-            el('listaCategoriasConfig').innerHTML = cats.map(function (c, i) {
-                return `<button type="button" class="btn btn-cinza btn-pequeno" data-idx="${i}">${limpo(c)} x</button>`;
-            }).join('');
+            const idx = state.products.findIndex((p) => p.id === existing.id);
+            state.products[idx] = payload;
+        } else {
+            state.products.unshift(payload);
+            if (estoque > 0 && targetStatus === "feito") {
+                logMovement("entrada", nome, estoque);
+            }
         }
 
-        el('listaCategoriasConfig').onclick = function (e) {
-            if (e.target.dataset.idx === undefined) return;
-            let cats = ler('sc_v2_categorias', categoriasIniciais);
-            cats.splice(Number(e.target.dataset.idx), 1);
-            salvar('sc_v2_categorias', cats);
-            desenharCats();
-        };
-
-        el('formNovaCategoria').onsubmit = function (e) {
-            e.preventDefault();
-            let nova = el('novaCategoriaNome').value.trim();
-            if (!nova) return;
-            let cats = ler('sc_v2_categorias', categoriasIniciais);
-            cats.push(nova);
-            salvar('sc_v2_categorias', cats);
-            el('novaCategoriaNome').value = '';
-            desenharCats();
-        };
-
-        el('btnRestaurarPadrao').onclick = function () {
-            if (confirm('Restaurar dados iniciais de tecnologia?')) {
-                salvar('sc_v2_categorias', categoriasIniciais);
-                salvar('sc_v2_produtos', produtosIniciais);
-                salvar('sc_v2_movs', movimentacoesIniciais);
-                salvar('sc_v2_pedidos', pedidosIniciais);
-                desenharCats();
-                mostrarAviso(el('avisoConfig'), 'Dados restaurados!', 'sucesso');
-            }
-        };
-        desenharCats();
+        selectedProductId = payload.id;
+        saveState();
+        populateProductSheet();
+        showToast(targetStatus === "rascunho" ? "Rascunho salvo com sucesso." : "Produto salvo no estoque com sucesso.");
     }
 
-    if (el('formLogin')) {
-        let salvo = localStorage.getItem('sc_lembrar_email');
-        if (salvo) { el('loginEmail').value = salvo; el('lembrarEmail').checked = true; }
+    function renderProductsStripList() {
+        const heading = $("#cadListHeading");
+        const container = $("#registeredProductsList");
 
-        el('btnVerSenha').onclick = function () {
-            let s = el('loginSenha');
-            s.type = s.type === 'password' ? 'text' : 'password';
-            el('btnVerSenha').textContent = s.type === 'password' ? 'Mostrar' : 'Ocultar';
-        };
+        let items = state.products;
+        if (activeCadMode === "feitos" || activeCadMode === "estoque") {
+            items = state.products.filter((p) => p.status === "feito");
+            heading.textContent = activeCadMode === "estoque" ? "AJUSTE RÁPIDO DE ESTOQUE" : "PRODUTOS CADASTRADOS";
+        } else if (activeCadMode === "rascunhos") {
+            items = state.products.filter((p) => p.status === "rascunho");
+            heading.textContent = "RASCUNHOS DE PRODUTOS";
+        }
 
-        document.querySelectorAll('[data-fill]').forEach(function (btn) {
-            btn.onclick = function () {
-                el('loginEmail').value = btn.dataset.fill;
-                el('loginSenha').value = '123456';
-            };
+        if (!items.length) {
+            container.innerHTML = `<p style="padding:18px;font-size:1.1rem;">Nenhum item encontrado nesta categoria.</p>`;
+            return;
+        }
+
+        container.innerHTML = items
+            .map((prod) => {
+                const isSelected = prod.id === selectedProductId;
+                const thirdLabel = activeCadMode === "estoque" ? "Estoque:" : "Preço:";
+                const thirdVal = activeCadMode === "estoque"
+                    ? `<span>${prod.estoque} un.</span>
+                       <span class="stock-quick-btns">
+                           <button type="button" class="stock-step-btn minus" data-stock-delta="-1" data-prod-id="${prod.id}" title="Saída de 1 un.">-1</button>
+                           <button type="button" class="stock-step-btn" data-stock-delta="1" data-prod-id="${prod.id}" title="Entrada de 1 un.">+1</button>
+                           <button type="button" class="stock-step-btn" data-stock-delta="10" data-prod-id="${prod.id}" title="Entrada de 10 un.">+10</button>
+                       </span>`
+                    : `<span>${formatBRL(prod.preco)}</span>`;
+
+                return `
+                    <article class="prod-strip-card ${isSelected ? "selected" : ""}" data-select-prod="${prod.id}" role="listitem" tabindex="0" title="Clique para selecionar ou clique duas vezes para abrir a ficha">
+                        <div class="prod-strip-head">
+                            <div class="prod-strip-cell">Produto:</div>
+                            <div class="prod-strip-cell">SKU:</div>
+                            <div class="prod-strip-cell">${thirdLabel}</div>
+                        </div>
+                        <div class="prod-strip-vals">
+                            <div class="prod-strip-cell">
+                                <span>${escapeHtml(prod.nomeCurto || prod.nome)}</span>
+                                <button type="button" class="tiny-edit-btn" data-open-prod="${prod.id}">Abrir</button>
+                            </div>
+                            <div class="prod-strip-cell">${escapeHtml(prod.sku)}</div>
+                            <div class="prod-strip-cell">${thirdVal}</div>
+                        </div>
+                    </article>
+                `;
+            })
+            .join("");
+    }
+
+    function renderLocatorTable(queryRaw = "") {
+        const q = queryRaw.trim().toLowerCase();
+        const matches = state.products.filter((p) => {
+            if (!q) return true;
+            return (
+                p.sku.toLowerCase().includes(q) ||
+                p.nome.toLowerCase().includes(q) ||
+                p.codBarras.toLowerCase().includes(q) ||
+                (p.codBarrasAlt && p.codBarrasAlt.toLowerCase().includes(q)) ||
+                p.localEstoque.toLowerCase().includes(q)
+            );
         });
 
-        el('formLogin').onsubmit = function (e) {
-            e.preventDefault();
-            let email = el('loginEmail').value.trim().toLowerCase(), senha = el('loginSenha').value;
-            if (!validarEmail(email) || senha.length < 4) return mostrarAviso(el('erroLogin'), 'E-mail ou senha inválidos!', 'erro');
+        const tbody = $("#locatorTableBody");
+        if (!matches.length) {
+            tbody.innerHTML = `<tr><td colspan="3">Nenhum produto localizado para "${escapeHtml(queryRaw)}".</td></tr>`;
+            return;
+        }
 
-            let u = usuariosTeste.find(function (x) { return x.email === email && x.senha === senha; });
-            if (!u) return mostrarAviso(el('erroLogin'), 'E-mail ou senha incorretos!', 'erro');
-
-            salvar('sc_usuario_ativo', { nome: u.nome, email: u.email, cargo: u.cargo });
-            if (el('lembrarEmail').checked) localStorage.setItem('sc_lembrar_email', email);
-            else localStorage.removeItem('sc_lembrar_email');
-            location.href = 'index.html';
-        };
+        tbody.innerHTML = matches
+            .map((p) => {
+                // Exibe o código alternativo fiel à Página 8 quando buscando W11225557
+                const barcodeShown = p.sku === "W11225557" && p.codBarrasAlt ? p.codBarrasAlt : p.codBarras;
+                return `
+                    <tr>
+                        <td>${escapeHtml(p.nome)}</td>
+                        <td>${escapeHtml(barcodeShown)}</td>
+                        <td>${escapeHtml(p.localEstoque)}</td>
+                    </tr>
+                `;
+            })
+            .join("");
     }
-}
 
-if (iniciarBase()) {
-    iniciarPainel();
-    iniciarProdutos();
-    iniciarPedidos();
-    iniciarExtras();
-}
+    function handleCadBottomAction(action) {
+        if (action === "feitos" || action === "rascunhos" || action === "estoque" || action === "local") {
+            activeCadMode = action;
+            renderCadastros();
+            return;
+        }
+
+        if (action === "novo") {
+            selectedProductId = null;
+            activeCadMode = "form";
+            renderCadastros();
+            $("#prodNameInput").focus();
+            return;
+        }
+
+        if (action === "clipe") {
+            const prod = getSelectedProduct();
+            if (!prod) {
+                showToast("Selecione um produto primeiro para copiar a ficha.");
+                return;
+            }
+            const clipText = `${prod.nome} | SKU: ${prod.sku} | ${formatBRL(prod.preco)} | Local: ${prod.localEstoque}`;
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(clipText).catch(() => {});
+            }
+            showToast(`Ficha de ${prod.sku} copiada para a área de transferência.`);
+            return;
+        }
+
+        if (action === "excluir") {
+            if (!getSelectedProduct()) {
+                showToast("Nenhum produto selecionado para exclusão.");
+                return;
+            }
+            $("#deleteProductModal").hidden = false;
+            return;
+        }
+
+        if (action === "ajuda") {
+            const prod = getSelectedProduct();
+            navigateTo("suporte");
+            if (prod) {
+                $("#supportMessage").value = `Solicito suporte referente ao produto SKU ${prod.sku} (${prod.nome}).`;
+            }
+        }
+    }
+
+    function confirmDeleteSelectedProduct() {
+        const prod = getSelectedProduct();
+        $("#deleteProductModal").hidden = true;
+        if (!prod) return;
+
+        if (Number(prod.estoque) > 0 && prod.status === "feito") {
+            logMovement("saida", prod.nomeCurto || prod.nome, prod.estoque);
+        }
+
+        state.products = state.products.filter((p) => p.id !== prod.id);
+        selectedProductId = state.products[0]?.id || null;
+        saveState();
+        renderCadastros();
+        showToast("Produto excluído do estoque.");
+    }
+
+    /* ======================================================================
+       9. MÓDULO SEPARAÇÃO E DADOS DA NOTA (Páginas 9 a 17)
+       ====================================================================== */
+    function renderSeparacao() {
+        $("#sepSubList").hidden = false;
+        $("#sepSubDetail").hidden = true;
+        updateSeparacaoCounters();
+        renderSeparacaoOrdersList($("#sepSearchInput").value);
+    }
+
+    function updateSeparacaoCounters() {
+        const countWait = state.orders.filter((o) => o.status === "aguardando").length;
+        const countSep = state.orders.filter((o) => o.status === "separado").length;
+        const countReady = state.orders.filter((o) => o.status === "pronto").length;
+
+        $("#countEmSeparacao").textContent = countWait;
+        $("#countSeparado").textContent = countSep;
+        $("#countProntoEnvio").textContent = countReady;
+
+        $$(".sep-counter-tab").forEach((tab) => {
+            const active = tab.dataset.sepFilter === activeSepFilter;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+        });
+    }
+
+    function renderSeparacaoOrdersList(searchRaw = "") {
+        const query = searchRaw.trim().toLowerCase();
+        const overlay = $("#sepClientOverlay");
+
+        // Se pesquisar por destinatário/código (ex: "Havan", "I0159", "Tampa"), mostra o painel superior fiel à Página 10
+        if (query.length >= 2) {
+            const clientMatches = state.orders.filter(
+                (o) =>
+                    o.destinatario.toLowerCase().includes(query) ||
+                    o.clienteCurto.toLowerCase().includes(query) ||
+                    o.codigoInterno.toLowerCase().includes(query) ||
+                    o.items.some((i) => i.produto.toLowerCase().includes(query) || i.sku.toLowerCase().includes(query))
+            );
+
+            if (clientMatches.length) {
+                const first = clientMatches[0];
+                $("#overlayClientTitle").textContent = first.clienteCurto || first.destinatario;
+                $("#overlayClientBody").innerHTML = clientMatches
+                    .map((ord) => {
+                        const firstItem = ord.items[0] || { produtoCurto: "Item", estoqueCliente: 0 };
+                        return `
+                            <tr data-open-order="${ord.id}" title="Clique para abrir Dados da Nota">
+                                <td>${escapeHtml(ord.codigoInterno)}</td>
+                                <td>${escapeHtml(firstItem.produtoCurto || firstItem.produto)}</td>
+                                <td>${escapeHtml(ord.categoriaItem)}</td>
+                                <td style="text-align:right;">${Number(firstItem.estoqueCliente || firstItem.quantidade)}</td>
+                                <td>${escapeHtml(ord.localizacaoCurta)}</td>
+                                <td>${escapeHtml(ord.dataEntrada)}</td>
+                                <td>Ativo</td>
+                            </tr>
+                        `;
+                    })
+                    .join("");
+                overlay.hidden = false;
+            } else {
+                overlay.hidden = true;
+            }
+        } else {
+            overlay.hidden = true;
+        }
+
+        const filtered = state.orders.filter((o) => {
+            const matchesTab = o.status === activeSepFilter;
+            if (!query) return matchesTab;
+            return (
+                o.numeroPedido.toLowerCase().includes(query) ||
+                o.numeroNota.toLowerCase().includes(query) ||
+                o.destinatario.toLowerCase().includes(query) ||
+                o.transportadora.toLowerCase().includes(query)
+            );
+        });
+
+        const listEl = $("#sepOrdersList");
+        if (!filtered.length) {
+            listEl.innerHTML = `<p style="padding:26px;text-align:center;color:var(--text-muted);">Nenhum pedido neste estágio.</p>`;
+            return;
+        }
+
+        listEl.innerHTML = filtered
+            .map(
+                (ord) => `
+                <div class="sep-order-row" data-open-order="${ord.id}" role="button" tabindex="0">
+                    <div>&#9776;</div>
+                    <div class="sep-order-cell">
+                        <small>N&deg; Pedido</small>
+                        <strong>${escapeHtml(ord.numeroPedido)}</strong>
+                    </div>
+                    <div class="sep-order-cell">
+                        <small>Data</small>
+                        <strong>${escapeHtml(ord.dataPedido)}</strong>
+                    </div>
+                    <div class="sep-order-cell">
+                        <small>Transportadora</small>
+                        <strong>${escapeHtml(ord.transportadora)}</strong>
+                    </div>
+                </div>
+            `
+            )
+            .join("");
+    }
+
+    function openOrderDetail(orderId) {
+        const order = state.orders.find((o) => o.id === orderId);
+        if (!order) return;
+
+        selectedOrderId = order.id;
+        selectedOrderItemId = order.items[0]?.id || null;
+
+        $("#sepSubList").hidden = true;
+        $("#sepSubDetail").hidden = false;
+        closeAllTransientOverlays();
+
+        renderOrderDetail();
+    }
+
+    function renderOrderDetail() {
+        const order = state.orders.find((o) => o.id === selectedOrderId);
+        if (!order) {
+            renderSeparacao();
+            return;
+        }
+
+        const badge = $("#notaStatusBadge");
+        const badgeText = $("#notaStatusText");
+        badge.className = "nota-status-pill";
+        if (order.status === "aguardando") {
+            badge.classList.add("status-waiting");
+            badgeText.textContent = "aguardando separação";
+        } else if (order.status === "separado") {
+            badge.classList.add("status-separated");
+            badgeText.textContent = "pedido separado";
+        } else {
+            badge.classList.add("status-ready");
+            badgeText.textContent = "pronto para envio";
+        }
+
+        $("#notaRecipient").textContent = order.destinatario;
+        $("#notaNumber").textContent = order.numeroNota;
+        $("#notaDate").textContent = order.dataEmissao;
+
+        const tbody = $("#notaItemsBody");
+        if (!order.items.length) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;">Todos os itens foram removidos desta separação.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = order.items
+            .map(
+                (item) => `
+                <tr>
+                    <td class="col-menu-icon">
+                        <button type="button" class="item-menu-trigger" data-item-menu="${item.id}" aria-label="Ações do item">&#9776;</button>
+                    </td>
+                    <td>${escapeHtml(item.produto)}</td>
+                    <td>${escapeHtml(item.sku)}</td>
+                    <td>${Number(item.quantidade)} Un${order.volumes > 1 ? ` (${order.volumes} vol.)` : ""}</td>
+                    <td>${escapeHtml(item.transportadora || order.transportadora)}</td>
+                </tr>
+            `
+            )
+            .join("");
+    }
+
+    function handleNotaMenuAction(action) {
+        const order = state.orders.find((o) => o.id === selectedOrderId);
+        if (!order) return;
+
+        $$(".context-menu-item").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.notaAction === action);
+        });
+
+        if (action === "separar") {
+            $("#notaItemMenu").hidden = true;
+            $("#notaConfirmRemoveBox").hidden = true;
+            $("#notaVolumesBox").hidden = true;
+
+            if (order.status === "aguardando") {
+                order.status = "separado";
+                order.items.forEach((it) => {
+                    const prod = state.products.find((p) => p.sku === it.sku);
+                    if (prod) {
+                        prod.estoque = Math.max(0, (Number(prod.estoque) || 0) - Number(it.quantidade));
+                    }
+                    logMovement("saida", it.produto, it.quantidade);
+                });
+                saveState();
+            }
+
+            renderOrderDetail();
+            showToast("Pedido separado com sucesso.");
+            return;
+        }
+
+        if (action === "volumes") {
+            $("#notaConfirmRemoveBox").hidden = true;
+            $("#notaVolumesBox").hidden = false;
+            $("#notaVolumesInput").value = order.volumes || 1;
+            $("#notaVolumesInput").focus();
+            return;
+        }
+
+        if (action === "remover") {
+            $("#notaVolumesBox").hidden = true;
+            $("#notaConfirmRemoveBox").hidden = false;
+        }
+    }
+
+    function confirmUpdateVolumes() {
+        const order = state.orders.find((o) => o.id === selectedOrderId);
+        if (!order) return;
+
+        const vols = parseInt($("#notaVolumesInput").value, 10);
+        if (!Number.isFinite(vols) || vols < 1) {
+            showToast("Informe uma quantidade válida de volumes (mínimo 1).");
+            return;
+        }
+
+        order.volumes = vols;
+        saveState();
+        closeAllTransientOverlays();
+        renderOrderDetail();
+        showToast(`Volumes atualizados para ${vols}.`);
+    }
+
+    function confirmRemoveItemFromSeparation() {
+        const order = state.orders.find((o) => o.id === selectedOrderId);
+        if (!order) return;
+
+        order.items = order.items.filter((i) => i.id !== selectedOrderItemId);
+        if (!order.items.length) {
+            state.orders = state.orders.filter((o) => o.id !== order.id);
+            saveState();
+            closeAllTransientOverlays();
+            renderSeparacao();
+            showToast("Item e nota removidos da fila de separação.");
+            return;
+        }
+
+        saveState();
+        closeAllTransientOverlays();
+        renderOrderDetail();
+        showToast("Item removido da separação.");
+    }
+
+    /* ======================================================================
+       10. MÓDULOS OPERACIONAIS INTEGRADOS (Vendas, Expedição e Suporte)
+       ====================================================================== */
+    function renderVendas() {
+        const select = $("#saleProductSelect");
+        const available = state.products.filter((p) => p.status === "feito");
+        select.innerHTML = available
+            .map(
+                (p) =>
+                    `<option value="${p.id}">${escapeHtml(p.nomeCurto || p.nome)} (${escapeHtml(p.sku)}) — ${p.estoque} un.</option>`
+            )
+            .join("");
+
+        const tbody = $("#salesHistoryBody");
+        tbody.innerHTML = state.orders
+            .map((o) => {
+                const first = o.items[0] || { sku: "-", quantidade: 0 };
+                return `
+                    <tr>
+                        <td>#${escapeHtml(o.numeroNota)}</td>
+                        <td>${escapeHtml(o.destinatario)}</td>
+                        <td>${escapeHtml(first.sku)}</td>
+                        <td>${Number(first.quantidade)} un.</td>
+                        <td>${escapeHtml(o.status)}</td>
+                    </tr>
+                `;
+            })
+            .join("");
+    }
+
+    function handleNewSaleSubmit(event) {
+        event.preventDefault();
+        const destinatario = $("#saleRecipient").value.trim();
+        const prodId = $("#saleProductSelect").value;
+        const qty = parseInt($("#saleQty").value, 10) || 1;
+        const carrier = $("#saleCarrier").value;
+
+        const prod = state.products.find((p) => p.id === prodId);
+        if (!destinatario || !prod) {
+            showToast("Preencha o destinatário e escolha um produto válido.");
+            return;
+        }
+
+        const nextOrderNum = String(1386 + state.orders.length);
+        const nextNotaNum = String(1352 + state.orders.length);
+
+        state.orders.unshift({
+            id: uid("ord"),
+            numeroPedido: nextOrderNum,
+            numeroNota: nextNotaNum,
+            destinatario,
+            clienteCurto: destinatario.split(/[.\s]/)[0],
+            codigoInterno: `I0${160 + state.orders.length}`,
+            categoriaItem: "Reposição / Peças",
+            localizacaoCurta: prod.localEstoque.slice(0, 12),
+            dataEntrada: todayBR(),
+            dataPedido: todayBR(),
+            dataEmissao: todayBR(),
+            transportadora: carrier,
+            status: "aguardando",
+            volumes: 1,
+            items: [
+                {
+                    id: uid("item"),
+                    produto: prod.nome,
+                    produtoCurto: prod.nomeCurto,
+                    sku: prod.sku,
+                    quantidade: qty,
+                    estoqueCliente: prod.estoque,
+                    transportadora: carrier
+                }
+            ]
+        });
+
+        saveState();
+        $("#saleRecipient").value = "";
+        renderVendas();
+        showToast(`Nota #${nextNotaNum} enviada para a fila de Separação.`);
+    }
+
+    function renderExpedicao() {
+        const tbody = $("#expedicaoTableBody");
+        if (!state.orders.length) {
+            tbody.innerHTML = `<tr><td colspan="6">Nenhum pedido disponível para expedição.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = state.orders
+            .map((ord) => {
+                let stageLabel = "Aguardando separação";
+                let actionBtn = `<button type="button" class="tiny-edit-btn" data-exp-open="${ord.id}">Ir p/ Separação</button>`;
+
+                if (ord.status === "separado") {
+                    stageLabel = "Separado (Conferido)";
+                    actionBtn = `<button type="button" class="btn-outline-blue" style="padding:4px 10px;font-size:0.8rem;" data-exp-ready="${ord.id}">Liberar Envio</button>`;
+                } else if (ord.status === "pronto") {
+                    stageLabel = "Pronto para envio";
+                    actionBtn = `<span style="color:#8ce93a;font-weight:700;">Coleta Liberada &#10003;</span>`;
+                }
+
+                return `
+                    <tr>
+                        <td>#${escapeHtml(ord.numeroNota)}</td>
+                        <td>${escapeHtml(ord.destinatario)}</td>
+                        <td>${Number(ord.volumes || 1)} vol.</td>
+                        <td>${escapeHtml(ord.transportadora)}</td>
+                        <td>${stageLabel}</td>
+                        <td>${actionBtn}</td>
+                    </tr>
+                `;
+            })
+            .join("");
+    }
+
+    function renderSuporte() {
+        const list = $("#supportTicketsList");
+        list.innerHTML = state.tickets
+            .map(
+                (t) => `
+                <li class="ticket-item">
+                    <small>${escapeHtml(t.setor)} &bull; ${escapeHtml(t.autor)} às ${escapeHtml(t.horario)}</small>
+                    <p>${escapeHtml(t.mensagem)}</p>
+                </li>
+            `
+            )
+            .join("");
+    }
+
+    function handleSupportSubmit(event) {
+        event.preventDefault();
+        const msg = $("#supportMessage").value.trim();
+        if (!msg) return;
+
+        state.tickets.unshift({
+            id: uid("tkt"),
+            setor: $("#supportTopic").value,
+            mensagem: msg,
+            autor: `${state.currentUser?.nome || "Usuário"} (${state.currentUser?.cargo || "Equipe"})`,
+            horario: nowTimeHHMM()
+        });
+
+        saveState();
+        $("#supportMessage").value = "";
+        renderSuporte();
+        showToast("Chamado registrado junto à equipe de suporte.");
+    }
+
+    /* ======================================================================
+       11. MÓDULO CONFIGURAÇÕES E SUB-TELAS (Páginas 18 a 25)
+       ====================================================================== */
+    function openConfigSubView(subName) {
+        if (subName !== "home" && !isManagerRole()) {
+            showToast("Apenas Gerentes podem acessar configurações avançadas.");
+            return;
+        }
+
+        const subViews = {
+            home: "#cfgSubHome",
+            users: "#cfgSubUsers",
+            userAdd: "#cfgSubUserAdd",
+            history: "#cfgSubHistory",
+            categories: "#cfgSubCategories",
+            categoryAdd: "#cfgSubCategoryAdd"
+        };
+
+        Object.entries(subViews).forEach(([key, sel]) => {
+            $(sel).hidden = key !== subName;
+        });
+
+        closeAllTransientOverlays();
+
+        if (subName === "home") renderConfigHome();
+        if (subName === "users") renderUsersAdminTable();
+        if (subName === "userAdd") resetAddUserForm();
+        if (subName === "history") renderActivityHistory();
+        if (subName === "categories") renderCategoriesTable();
+        if (subName === "categoryAdd") resetAddCategoryBatch();
+    }
+
+    function renderConfigHome() {
+        const user = state.currentUser;
+        $("#cfgProfileName").textContent = user?.nome || "Exemplo";
+        $("#cfgProfilePassMask").textContent = "••••••••";
+
+        const manager = isManagerRole();
+        $("#cfgManagerLinks").hidden = !manager;
+        $("#cfgRestrictedNotice").hidden = manager;
+        if (!manager && user) {
+            $("#cfgRestrictedRole").textContent = user.cargo;
+        }
+    }
+
+    function renderUsersAdminTable() {
+        const tbody = $("#usersAdminTableBody");
+        tbody.innerHTML = state.users
+            .map(
+                (u) => `
+                <tr>
+                    <td class="col-check">
+                        <label class="custom-check-box" aria-label="Selecionar ${escapeHtml(u.nome)}">
+                            <input type="checkbox" class="user-row-check" value="${u.id}">
+                            <span class="checkmark-visual"></span>
+                        </label>
+                    </td>
+                    <td class="left-align">${escapeHtml(u.nome)}</td>
+                    <td>${escapeHtml(u.email)}</td>
+                    <td>${escapeHtml(u.cargo)}</td>
+                </tr>
+            `
+            )
+            .join("");
+    }
+
+    function resetAddUserForm() {
+        $("#addUserForm").reset();
+        $("#addUserError").hidden = true;
+        pendingNewUser = null;
+    }
+
+    function validateAndAskAddUser() {
+        const nome = $("#newUserName").value.trim();
+        const email = $("#newUserEmail").value.trim();
+        const telefone = $("#newUserPhone").value.trim();
+        const cargo = $("#newUserRole").value;
+        const senha = $("#newUserPass").value;
+        const confirma = $("#newUserPassConfirm").value;
+        const errEl = $("#addUserError");
+
+        if (!nome || !email || !senha) {
+            errEl.textContent = "Preencha Nome, E-mail e Senha.";
+            errEl.hidden = false;
+            return;
+        }
+        if (!email.includes("@") || !email.includes(".")) {
+            errEl.textContent = "Informe um endereço de e-mail válido.";
+            errEl.hidden = false;
+            return;
+        }
+        if (senha !== confirma) {
+            errEl.textContent = "A confirmação de senha não confere.";
+            errEl.hidden = false;
+            return;
+        }
+        if (state.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+            errEl.textContent = "Já existe um usuário cadastrado com este e-mail.";
+            errEl.hidden = false;
+            return;
+        }
+
+        errEl.hidden = true;
+        pendingNewUser = { id: uid("usr"), nome, email, telefone, cargo, senha };
+        $("#userAddConfirmText").textContent = `Você deseja adicionar o usuário (${nome})?`;
+        $("#userAddConfirmBox").hidden = false;
+    }
+
+    function confirmAddUser() {
+        if (!pendingNewUser) return;
+        state.users.push(pendingNewUser);
+        const addedName = pendingNewUser.nome;
+        pendingNewUser = null;
+        saveState();
+        openConfigSubView("users");
+        showToast(`Usuário ${addedName} adicionado com sucesso.`);
+    }
+
+    function askDeleteSelectedUsers() {
+        const checked = $$(".user-row-check:checked").map((el) => el.value);
+        if (!checked.length) {
+            showToast("Marque ao menos um usuário na lista para excluir.");
+            return;
+        }
+        $("#userDeleteConfirmBox").hidden = false;
+    }
+
+    function confirmDeleteUsers() {
+        const checked = new Set($$(".user-row-check:checked").map((el) => el.value));
+        state.users = state.users.filter((u) => !checked.has(u.id));
+        saveState();
+        $("#userDeleteConfirmBox").hidden = true;
+        renderUsersAdminTable();
+        showToast("Usuário(s) removido(s) com sucesso.");
+    }
+
+    function renderActivityHistory() {
+        const tbody = $("#activityHistoryBody");
+        tbody.innerHTML = state.activities
+            .map(
+                (act) => `
+                <tr>
+                    <td>${escapeHtml(act.nome)}</td>
+                    <td>${escapeHtml(act.cargo)}</td>
+                    <td>${escapeHtml(act.logou)}</td>
+                </tr>
+            `
+            )
+            .join("");
+    }
+
+    function renderCategoriesTable() {
+        const tbody = $("#categoriesTableBody");
+        tbody.innerHTML = state.categories
+            .map(
+                (cat) => `
+                <tr>
+                    <td class="col-check">
+                        <label class="custom-check-box" aria-label="Selecionar ${escapeHtml(cat.nome)}">
+                            <input type="checkbox" class="cat-row-check" value="${cat.id}">
+                            <span class="checkmark-visual"></span>
+                        </label>
+                    </td>
+                    <td class="left-align">${escapeHtml(cat.nome)}</td>
+                </tr>
+            `
+            )
+            .join("");
+    }
+
+    function askDeleteSelectedCategories() {
+        const checked = $$(".cat-row-check:checked");
+        if (!checked.length) {
+            showToast("Marque ao menos uma categoria para remover.");
+            return;
+        }
+        $("#catDeleteConfirmBox").hidden = false;
+    }
+
+    function confirmDeleteCategories() {
+        const checked = new Set($$(".cat-row-check:checked").map((el) => el.value));
+        state.categories = state.categories.filter((c) => !checked.has(c.id));
+        saveState();
+        $("#catDeleteConfirmBox").hidden = true;
+        renderCategoriesTable();
+        showToast("Categoria(s) removida(s) com sucesso.");
+    }
+
+    function resetAddCategoryBatch() {
+        const inputs = $$(".batch-cat-input");
+        const checks = $$(".batch-cat-check");
+        inputs.forEach((inp) => {
+            inp.value = "";
+        });
+        checks.forEach((chk, idx) => {
+            chk.checked = idx === 0;
+        });
+        $("#catAddConfirmBox").hidden = true;
+    }
+
+    function askAddBatchCategories() {
+        const selectedNames = getSelectedBatchCategoryNames();
+        if (!selectedNames.length) {
+            showToast("Digite o nome da categoria e marque a caixa de seleção ao lado.");
+            return;
+        }
+        $("#catAddConfirmBox").hidden = false;
+    }
+
+    function getSelectedBatchCategoryNames() {
+        const inputs = $$(".batch-cat-input");
+        const checks = $$(".batch-cat-check");
+        const names = [];
+
+        inputs.forEach((inp, idx) => {
+            const val = inp.value.trim();
+            if (val && checks[idx]?.checked) {
+                names.push(val);
+            }
+        });
+        return names;
+    }
+
+    function confirmAddBatchCategories() {
+        const names = getSelectedBatchCategoryNames();
+        if (!names.length) return;
+
+        names.forEach((nome) => {
+            if (!state.categories.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) {
+                state.categories.push({ id: uid("cat"), nome });
+            }
+        });
+
+        saveState();
+        openConfigSubView("categories");
+        showToast(`${names.length} categoria(s) adicionada(s) com sucesso.`);
+    }
+
+    /* ======================================================================
+       12. MODAL UTILITÁRIO (Perfil / Imagens do Produto / Recuperação de Senha)
+       ====================================================================== */
+    function openUtilityModal(title, innerHtml, onSubmit) {
+        $("#utilityModalTitle").textContent = title;
+        $("#utilityModalContent").innerHTML = innerHtml;
+        utilityModalHandler = onSubmit;
+        $("#utilityModal").hidden = false;
+        const firstInput = $("#utilityModalContent input");
+        if (firstInput) firstInput.focus();
+    }
+
+    function closeUtilityModal() {
+        $("#utilityModal").hidden = true;
+        utilityModalHandler = null;
+    }
+
+    /* ======================================================================
+       13. BINDING DE EVENTOS E DELEGAÇÃO
+       ====================================================================== */
+    function bindEvents() {
+        // Login & Mostrar/Ocultar senha (delegado para todos os botões de olho)
+        $("#loginForm").addEventListener("submit", handleLoginSubmit);
+
+        document.addEventListener("click", (e) => {
+            const togglePassBtn = e.target.closest("[data-toggle-pass]");
+            if (togglePassBtn) {
+                const input = document.getElementById(togglePassBtn.dataset.togglePass);
+                if (input) {
+                    input.type = input.type === "password" ? "text" : "password";
+                }
+                return;
+            }
+
+            const demoBtn = e.target.closest("[data-demo-email]");
+            if (demoBtn) {
+                $("#loginEmail").value = demoBtn.dataset.demoEmail;
+                $("#loginSenha").value = "123456";
+                $("#loginForm").requestSubmit();
+                return;
+            }
+
+            const navBtn = e.target.closest("[data-nav]");
+            if (navBtn) {
+                navigateTo(navBtn.dataset.nav);
+                return;
+            }
+
+            const profileAct = e.target.closest("[data-profile-action]");
+            if (profileAct) {
+                const act = profileAct.dataset.profileAction;
+                $("#profileDropdown").hidden = true;
+                if (act === "home") navigateTo("dashboard");
+                if (act === "switch-role") toggleDemoRole();
+                if (act === "settings") navigateTo("configuracoes");
+                if (act === "logout") logoutUser();
+                return;
+            }
+
+            const cadAct = e.target.closest("[data-cad-action]");
+            if (cadAct) {
+                handleCadBottomAction(cadAct.dataset.cadAction);
+                return;
+            }
+
+            const stockStep = e.target.closest("[data-stock-delta]");
+            if (stockStep) {
+                e.stopPropagation();
+                const prod = state.products.find((p) => p.id === stockStep.dataset.prodId);
+                const delta = parseInt(stockStep.dataset.stockDelta, 10);
+                if (prod && delta) {
+                    prod.estoque = Math.max(0, (Number(prod.estoque) || 0) + delta);
+                    logMovement(delta > 0 ? "entrada" : "saida", prod.nomeCurto || prod.nome, Math.abs(delta));
+                    saveState();
+                    renderProductsStripList();
+                }
+                return;
+            }
+
+            const openProdBtn = e.target.closest("[data-open-prod]");
+            if (openProdBtn) {
+                e.stopPropagation();
+                selectedProductId = openProdBtn.dataset.openProd;
+                activeCadMode = "form";
+                renderCadastros();
+                return;
+            }
+
+            const stripCard = e.target.closest("[data-select-prod]");
+            if (stripCard) {
+                selectedProductId = stripCard.dataset.selectProd;
+                renderProductsStripList();
+                return;
+            }
+
+            const sepTab = e.target.closest("[data-sep-filter]");
+            if (sepTab) {
+                activeSepFilter = sepTab.dataset.sepFilter;
+                updateSeparacaoCounters();
+                renderSeparacaoOrdersList($("#sepSearchInput").value);
+                return;
+            }
+
+            const orderTrigger = e.target.closest("[data-open-order]");
+            if (orderTrigger) {
+                openOrderDetail(orderTrigger.dataset.openOrder);
+                return;
+            }
+
+            const itemMenuBtn = e.target.closest("[data-item-menu]");
+            if (itemMenuBtn) {
+                e.stopPropagation();
+                selectedOrderItemId = itemMenuBtn.dataset.itemMenu;
+                const menu = $("#notaItemMenu");
+                const opening = menu.hidden;
+                closeAllTransientOverlays();
+                menu.hidden = !opening;
+                itemMenuBtn.classList.toggle("active", opening);
+                return;
+            }
+
+            const notaActBtn = e.target.closest("[data-nota-action]");
+            if (notaActBtn) {
+                handleNotaMenuAction(notaActBtn.dataset.notaAction);
+                return;
+            }
+
+            if (e.target.closest("[data-close-nota-dialog]")) {
+                closeAllTransientOverlays();
+                return;
+            }
+
+            const cfgOpen = e.target.closest("[data-cfg-open]");
+            if (cfgOpen) {
+                openConfigSubView(cfgOpen.dataset.cfgOpen);
+                return;
+            }
+
+            const cfgBack = e.target.closest("[data-cfg-back]");
+            if (cfgBack) {
+                openConfigSubView(cfgBack.dataset.cfgBack);
+                return;
+            }
+
+            const closePop = e.target.closest("[data-close-popover]");
+            if (closePop) {
+                document.getElementById(closePop.dataset.closePopover).hidden = true;
+                return;
+            }
+
+            const expOpen = e.target.closest("[data-exp-open]");
+            if (expOpen) {
+                navigateTo("separacao");
+                openOrderDetail(expOpen.dataset.expOpen);
+                return;
+            }
+
+            const expReady = e.target.closest("[data-exp-ready]");
+            if (expReady) {
+                const ord = state.orders.find((o) => o.id === expReady.dataset.expReady);
+                if (ord) {
+                    ord.status = "pronto";
+                    saveState();
+                    renderExpedicao();
+                    showToast(`Nota #${ord.numeroNota} liberada para envio!`);
+                }
+                return;
+            }
+
+            // Fecha dropdowns se clicar fora
+            if (!e.target.closest("#profileWidgetWrap")) {
+                $("#profileDropdown").hidden = true;
+            }
+            if (!e.target.closest("#notaItemMenu") && !e.target.closest("[data-item-menu]")) {
+                $("#notaItemMenu").hidden = true;
+            }
+        });
+
+        // Duplo clique no card de produto abre a ficha completa
+        $("#registeredProductsList").addEventListener("dblclick", (e) => {
+            const card = e.target.closest("[data-select-prod]");
+            if (card) {
+                selectedProductId = card.dataset.selectProd;
+                activeCadMode = "form";
+                renderCadastros();
+            }
+        });
+
+        // Navegação para início via Logo e botão circular ☰
+        $("#brandHomeLink").addEventListener("click", (e) => {
+            e.preventDefault();
+            navigateTo("dashboard");
+        });
+        $("#sidebarHamburger").addEventListener("click", () => navigateTo("dashboard"));
+        $("#mobileMenuBtn").addEventListener("click", () => {
+            $("#sidebar").classList.toggle("mobile-open");
+        });
+
+        // Menu do Avatar no canto superior direito
+        $("#profileMenuBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            const drop = $("#profileDropdown");
+            drop.hidden = !drop.hidden;
+        });
+
+        // Toast
+        $("#toastCloseBtn").addEventListener("click", () => {
+            $("#appToast").hidden = true;
+        });
+
+        // Recuperação de senha na tela de Login
+        $("#forgotPassBtn").addEventListener("click", () => {
+            openUtilityModal(
+                "Recuperar acesso",
+                `<div class="ops-field">
+                    <label for="recEmail">Informe seu e-mail corporativo</label>
+                    <input type="email" id="recEmail" placeholder="Ex: Gerente@gmail.com" value="${escapeHtml($("#loginEmail").value)}" required>
+                </div>
+                <p style="font-size:0.85rem;color:var(--text-muted);">Dica de ambiente local: todas as contas iniciais aceitam a senha <strong>123456</strong>.</p>`,
+                () => {
+                    closeUtilityModal();
+                    showToast("Instruções de redefinição enviadas para o e-mail informado.");
+                }
+            );
+        });
+
+        // Buscas em tempo real
+        $("#dashboardSearch").addEventListener("input", (e) => renderDashboard(e.target.value));
+        $("#locatorSearchInput").addEventListener("input", (e) => renderLocatorTable(e.target.value));
+        $("#sepSearchInput").addEventListener("input", (e) => renderSeparacaoOrdersList(e.target.value));
+        $("#closeClientOverlayBtn").addEventListener("click", () => {
+            $("#sepClientOverlay").hidden = true;
+        });
+
+        // Busca rápida na ficha de Cadastro (Página 5)
+        $("#prodQuickSearch").addEventListener("input", (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            if (q.length < 2) return;
+            const found = state.products.find(
+                (p) => p.sku.toLowerCase().includes(q) || p.nome.toLowerCase().includes(q)
+            );
+            if (found) {
+                selectedProductId = found.id;
+                populateProductSheet();
+            }
+        });
+
+        // Botões da ficha de Produto (Página 5)
+        $("#btnSaveProduct").addEventListener("click", () => saveProductFromSheet("feito"));
+        $("#btnSaveDraft").addEventListener("click", () => saveProductFromSheet("rascunho"));
+        $("#toggleEditSpecsBtn").addEventListener("click", () => {
+            const textarea = $("#prodFullDesc");
+            const list = $("#prodSpecsList");
+            const editing = textarea.hidden;
+            textarea.hidden = !editing;
+            list.hidden = editing;
+            $("#toggleEditSpecsBtn").textContent = editing ? "Ver tópicos" : "Editar ficha";
+            if (!editing) renderSpecBullets(textarea.value);
+        });
+        $("#prodFullDesc").addEventListener("input", (e) => renderSpecBullets(e.target.value));
+
+        $("#btnProductImages").addEventListener("click", () => {
+            const prod = getSelectedProduct();
+            const currentImg = prod?.imagemUrl || "img/logo.png";
+            openUtilityModal(
+                "Imagens do Produto",
+                `<img src="${escapeHtml(currentImg)}" alt="Prévia do produto" class="preview-prod-img" onerror="this.src='img/logo.png'">
+                 <div class="ops-field">
+                     <label for="modalImgUrl">URL ou caminho da imagem</label>
+                     <input type="text" id="modalImgUrl" value="${escapeHtml(currentImg)}" placeholder="https://...">
+                 </div>`,
+                () => {
+                    const url = $("#modalImgUrl").value.trim() || "img/logo.png";
+                    if (prod) {
+                        prod.imagemUrl = url;
+                        saveState();
+                    }
+                    closeUtilityModal();
+                    showToast("Imagem do produto atualizada.");
+                }
+            );
+        });
+
+        // Cards de KPI clicáveis no Dashboard
+        $("#kpiCardStock").addEventListener("click", () => {
+            if (isManagerRole()) {
+                activeCadMode = "feitos";
+                navigateTo("cadastros");
+            } else {
+                navigateTo("separacao");
+            }
+        });
+        $("#kpiCardLow").addEventListener("click", () => {
+            if (isManagerRole()) {
+                activeCadMode = "estoque";
+                navigateTo("cadastros");
+            }
+        });
+
+        // Modal de Exclusão de Produto (Página 6)
+        $("#confirmDeleteProductBtn").addEventListener("click", confirmDeleteSelectedProduct);
+        $("#cancelDeleteProductBtn").addEventListener("click", () => {
+            $("#deleteProductModal").hidden = true;
+        });
+        $("#closeDeleteModalX").addEventListener("click", () => {
+            $("#deleteProductModal").hidden = true;
+        });
+
+        // Sub-tela Dados da Nota (Páginas 11 a 17)
+        $("#btnBackFromNota").addEventListener("click", renderSeparacao);
+        $("#confirmVolumesBtn").addEventListener("click", confirmUpdateVolumes);
+        $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
+
+        // Formulários operacionais (Vendas & Suporte)
+        $("#newSaleForm").addEventListener("submit", handleNewSaleSubmit);
+        $("#supportForm").addEventListener("submit", handleSupportSubmit);
+
+        // Configurações (Páginas 18 a 25)
+        $("#themeSwitchBtn").addEventListener("click", () => {
+            applyTheme(state.theme === "dark" ? "light" : "dark");
+        });
+
+        $("#btnChangeOwnName").addEventListener("click", () => {
+            if (!state.currentUser) return;
+            openUtilityModal(
+                "Alterar meu nome",
+                `<div class="ops-field">
+                    <label for="editProfileName">Novo nome de exibição</label>
+                    <input type="text" id="editProfileName" value="${escapeHtml(state.currentUser.nome)}" required>
+                </div>`,
+                () => {
+                    const novoNome = $("#editProfileName").value.trim();
+                    if (!novoNome) return;
+                    state.currentUser.nome = novoNome;
+                    const usr = state.users.find((u) => u.id === state.currentUser.id);
+                    if (usr) usr.nome = novoNome;
+                    saveState();
+                    syncAuthUI();
+                    renderConfigHome();
+                    closeUtilityModal();
+                    showToast("Nome atualizado com sucesso.");
+                }
+            );
+        });
+
+        $("#btnChangeOwnPass").addEventListener("click", () => {
+            if (!state.currentUser) return;
+            openUtilityModal(
+                "Alterar minha senha",
+                `<div class="ops-field">
+                    <label for="editProfilePass">Nova senha</label>
+                    <input type="password" id="editProfilePass" placeholder="Digite a nova senha" required>
+                </div>`,
+                () => {
+                    const novaSenha = $("#editProfilePass").value.trim();
+                    if (novaSenha.length < 3) {
+                        showToast("A senha deve ter pelo menos 3 caracteres.");
+                        return;
+                    }
+                    const usr = state.users.find((u) => u.id === state.currentUser.id);
+                    if (usr) usr.senha = novaSenha;
+                    saveState();
+                    closeUtilityModal();
+                    showToast("Senha atualizada com sucesso.");
+                }
+            );
+        });
+
+        // Gerenciar Usuários (Páginas 19 a 21)
+        $("#btnGoAddUser").addEventListener("click", () => openConfigSubView("userAdd"));
+        $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
+        $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
+        $("#btnTriggerAddUser").addEventListener("click", validateAndAskAddUser);
+        $("#addUserForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            validateAndAskAddUser();
+        });
+        $("#confirmAddUserBtn").addEventListener("click", confirmAddUser);
+
+        // Gerenciar Categorias (Páginas 23 a 25)
+        $("#btnGoAddCategory").addEventListener("click", () => openConfigSubView("categoryAdd"));
+        $("#btnAskDeleteCategory").addEventListener("click", askDeleteSelectedCategories);
+        $("#confirmDeleteCatsBtn").addEventListener("click", confirmDeleteCategories);
+        $("#btnTriggerAddCategories").addEventListener("click", askAddBatchCategories);
+        $("#confirmAddCatsBtn").addEventListener("click", confirmAddBatchCategories);
+
+        // Marca automaticamente o checkbox quando o usuário digita uma categoria nova (Página 25)
+        $$(".batch-cat-input").forEach((inp, idx) => {
+            inp.addEventListener("input", () => {
+                const chk = $$(".batch-cat-check")[idx];
+                if (chk && inp.value.trim()) chk.checked = true;
+            });
+            inp.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    askAddBatchCategories();
+                }
+            });
+        });
+
+        // Modal utilitário
+        $("#closeUtilityModalBtn").addEventListener("click", closeUtilityModal);
+        $("#utilityModalForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (typeof utilityModalHandler === "function") utilityModalHandler();
+        });
+
+        // Tecla ESC global (atende inclusive ao indicador "cancelar ESC" das Páginas 13 e 15)
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeAllTransientOverlays();
+                $("#deleteProductModal").hidden = true;
+                closeUtilityModal();
+                $("#sidebar").classList.remove("mobile-open");
+            }
+        });
+    }
+
+    /* ======================================================================
+       14. INICIALIZAÇÃO DO SISTEMA
+       ====================================================================== */
+    function init() {
+        applyTheme(state.theme);
+        bindEvents();
+        syncAuthUI();
+
+        // Splash suave de boas-vindas (Página 1)
+        const splash = $("#splashScreen");
+        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setTimeout(() => {
+            splash.classList.add("fade-out");
+            setTimeout(() => {
+                splash.hidden = true;
+            }, 460);
+        }, prefersReduced ? 60 : 520);
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+})();
