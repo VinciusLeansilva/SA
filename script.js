@@ -870,8 +870,24 @@
             heading.textContent = "RASCUNHOS DE PRODUTOS";
         }
 
+        const listQuery = ($("#cadListFilterInput")?.value || "").trim().toLowerCase();
+        if (listQuery) {
+            items = items.filter(
+                (p) =>
+                    p.nome.toLowerCase().includes(listQuery) ||
+                    p.sku.toLowerCase().includes(listQuery) ||
+                    (p.fornecedor || "").toLowerCase().includes(listQuery)
+            );
+        }
+
+        const sortMode = $("#cadListSortSelect")?.value || "padrao";
+        items = [...items];
+        if (sortMode === "az") items.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        if (sortMode === "menor-estoque") items.sort((a, b) => Number(a.estoque) - Number(b.estoque));
+        if (sortMode === "maior-preco") items.sort((a, b) => Number(b.preco) - Number(a.preco));
+
         if (!items.length) {
-            container.innerHTML = `<p style="padding:18px;font-size:1.1rem;">Nenhum item encontrado nesta categoria.</p>`;
+            container.innerHTML = '<p style="padding:18px;font-size:1.1rem;">Nenhum item encontrado com os filtros atuais.</p>';
             return;
         }
 
@@ -886,7 +902,7 @@
                            <button type="button" class="stock-step-btn" data-stock-delta="1" data-prod-id="${prod.id}" title="Entrada de 1 un.">+1</button>
                            <button type="button" class="stock-step-btn" data-stock-delta="10" data-prod-id="${prod.id}" title="Entrada de 10 un.">+10</button>
                        </span>`
-                    : `<span>${formatBRL(prod.preco)}</span>`;
+                    : '<span>' + formatBRL(prod.preco) + '</span><span class="stock-level-tag ' + (Number(prod.estoque) < 20 ? "low" : "ok") + '">' + prod.estoque + " un.</span>";
 
                 return `
                     <article class="prod-strip-card ${isSelected ? "selected" : ""}" data-select-prod="${prod.id}" role="listitem" tabindex="0" title="Clique para selecionar ou clique duas vezes para abrir a ficha">
@@ -1984,6 +2000,8 @@
 
         // Buscas em tempo real
         $("#dashboardSearch").addEventListener("input", (e) => renderDashboard(e.target.value));
+        $("#cadListFilterInput").addEventListener("input", () => renderProductsStripList());
+        $("#cadListSortSelect").addEventListener("change", () => renderProductsStripList());
         $("#locatorSearchInput").addEventListener("input", (e) => renderLocatorTable(e.target.value));
         $("#sepSearchInput").addEventListener("input", (e) => renderSeparacaoOrdersList(e.target.value));
         $("#closeClientOverlayBtn").addEventListener("click", () => {
