@@ -434,6 +434,16 @@
                             </span>
                         </header>
 
+                        <div class="cad-list-controls">
+                            <input type="search" id="cadListFilterInput" placeholder="Filtrar por nome, SKU ou fornecedor..." aria-label="Filtrar produtos cadastrados">
+                            <select id="cadListSortSelect" aria-label="Ordenar produtos">
+                                <option value="padrao">Ordem de cadastro</option>
+                                <option value="az">Nome (A - Z)</option>
+                                <option value="menor-estoque">Menor estoque</option>
+                                <option value="maior-preco">Maior preço</option>
+                            </select>
+                        </div>
+
                         <div id="registeredProductsList" class="registered-list custom-scroll" role="list"></div>
                     </div>
 
