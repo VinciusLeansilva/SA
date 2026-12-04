@@ -3074,6 +3074,19 @@ html[data-theme="light"] .white-icon {
         padding: 12px 14px 28px;
     }
 
+    .topbar-cmd-trigger span {
+        display: none;
+    }
+
+    .movements-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ops-row-2 {
+        grid-template-columns: 1fr;
+    }
+
     .login-card {
         padding: 24px 20px;
     }
