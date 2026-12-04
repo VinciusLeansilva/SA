@@ -319,6 +319,15 @@
         return String(user.cargo).toLowerCase() === "gerente";
     }
 
+    function canAccessModule(moduleName, user = state.currentUser) {
+        if (!user) return false;
+        const role = String(user.cargo).toLowerCase();
+        if (role === "gerente" || role === "supervisor") return true;
+        if (moduleName === "vendas") return role === "vendedor";
+        if (moduleName === "cadastros") return role === "estoquista";
+        return true; // dashboard, separacao, expedicao, suporte e configuracoes pessoais
+    }
+
     function $(selector, root = document) {
         return root.querySelector(selector);
     }
@@ -380,14 +389,13 @@
         $("#dropdownUserName").textContent = state.currentUser.nome;
         $("#dropdownUserEmail").textContent = state.currentUser.email;
 
-        // Aplica regra explícita das Páginas 3 vs 4: Assistente não vê Vendas nem Cadastros
-        const managerAccess = isManagerRole();
-        $$("[data-role-guard='gerente']").forEach((item) => {
-            item.hidden = !managerAccess;
+        // Aplica visibilidade de módulos por cargo (mantendo Assistente fiel à Página 4)
+        $("[data-role-guard]").forEach((item) => {
+            const targetMod = item.dataset.roleGuard;
+            item.hidden = !canAccessModule(targetMod);
         });
 
-        // Se o cargo atual não puder acessar a tela ativa, redireciona para o Dashboard
-        if (!managerAccess && (activeView === "vendas" || activeView === "cadastros")) {
+        if (!canAccessModule(activeView)) {
             navigateTo("dashboard");
         } else {
             navigateTo(activeView);
@@ -480,11 +488,8 @@
        6. ROTEAMENTO SPA ENTRE AS SEÇÕES
        ====================================================================== */
     function navigateTo(viewName) {
-        if (
-            !isManagerRole() &&
-            (viewName === "vendas" || viewName === "cadastros")
-        ) {
-            showToast("Acesso permitido apenas para o cargo Gerente.");
+        if (!canAccessModule(viewName)) {
+            showToast("Seu cargo atual não possui permissão para acessar este módulo.");
             return;
         }
 
