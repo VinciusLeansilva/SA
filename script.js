@@ -561,8 +561,25 @@
         const totalStockDisplay = Math.max(0, state.baseStockOffset + sumProductStock);
         const extraLow = activeProducts.filter((p) => Number(p.estoque) > 0 && Number(p.estoque) < 10).length;
 
+        const totalPatrimonio = activeProducts.reduce(
+            (acc, p) => acc + (Number(p.preco) || 0) * (Number(p.estoque) || 0),
+            0
+        );
         $("#kpiTotalItems").textContent = totalStockDisplay.toLocaleString("pt-BR");
         $("#kpiLowItems").textContent = (state.baseLowStockCount + extraLow).toLocaleString("pt-BR");
+        const valEl = $("#kpiStockValue");
+        if (valEl) {
+            valEl.textContent = totalPatrimonio.toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL",
+                maximumFractionDigits: 0
+            });
+        }
+        const ordBadge = $("#kpiOrdersBadge");
+        if (ordBadge) {
+            const n = state.orders.length;
+            ordBadge.textContent = n === 1 ? "1 nota ativa" : n + " notas ativas";
+        }
 
         const query = searchTerm.trim().toLowerCase();
         const filteredMovs = state.movements.filter((m) => {
@@ -1877,10 +1894,13 @@
             }
         });
         $("#kpiCardLow").addEventListener("click", () => {
-            if (isManagerRole()) {
+            if (canAccessModule("cadastros")) {
                 activeCadMode = "estoque";
                 navigateTo("cadastros");
             }
+        });
+        $("#kpiCardValue").addEventListener("click", () => {
+            navigateTo(canAccessModule("vendas") ? "vendas" : "separacao");
         });
 
         // Modal de Exclusão de Produto (Página 6)
