@@ -696,6 +696,37 @@
         return state.products.find((p) => p.id === selectedProductId) || null;
     }
 
+    function generateBarcodeSvg(rawCode) {
+        const code = String(rawCode || "7890000000000").replace(/\s+/g, "").slice(0, 18) || "7890000000000";
+        let x = 6;
+        const bars = [];
+        for (let i = 0; i < code.length; i += 1) {
+            const charVal = code.charCodeAt(i);
+            const w1 = (charVal % 3) + 1;
+            const w2 = ((charVal >> 2) % 2) + 1;
+            bars.push('<rect x="' + x + '" y="2" width="' + w1 + '" height="30" fill="#111"/>');
+            x += w1 + 2;
+            bars.push('<rect x="' + x + '" y="2" width="' + w2 + '" height="30" fill="#111"/>');
+            x += w2 + 3;
+        }
+        return (
+            '<svg viewBox="0 0 ' + (x + 6) + ' 34" role="img" aria-label="Código de barras ' + escapeHtml(code) + '">' +
+            bars.join("") +
+            "</svg>"
+        );
+    }
+
+    function updateSheetBarcodePreview() {
+        const wrap = $("#prodBarcodeSvgWrap");
+        if (!wrap) return;
+        const val = $("#prodBarcode")?.value.trim() || "7891129255571";
+        wrap.innerHTML =
+            "<div><small style='display:block;font-size:0.72rem;color:#64748b;'>EAN / GTIN</small><strong>" +
+            escapeHtml(val) +
+            "</strong></div>" +
+            generateBarcodeSvg(val);
+    }
+
     function populateCategorySelect(selectedCat = "") {
         const sel = $("#prodCategory");
         if (!sel) return;
@@ -727,6 +758,7 @@
             $("#prodShortDesc").value = "";
             $("#prodFullDesc").value = "";
             renderSpecBullets("");
+            updateSheetBarcodePreview();
             return;
         }
 
@@ -743,6 +775,7 @@
         $("#prodShortDesc").value = prod.breveDescricao;
         $("#prodFullDesc").value = prod.descricaoCompleta;
         renderSpecBullets(prod.descricaoCompleta);
+        updateSheetBarcodePreview();
     }
 
     function renderSpecBullets(rawText) {
@@ -1982,6 +2015,7 @@
             $("#toggleEditSpecsBtn").textContent = editing ? "Ver tópicos" : "Editar ficha";
             if (!editing) renderSpecBullets(textarea.value);
         });
+        $("#prodBarcode").addEventListener("input", updateSheetBarcodePreview);
         $("#prodFullDesc").addEventListener("input", (e) => renderSpecBullets(e.target.value));
 
         $("#btnProductImages").addEventListener("click", () => {
