@@ -466,11 +466,20 @@
 
     function toggleDemoRole() {
         if (!state.currentUser) return;
-        const targetEmail = isManagerRole() ? "Assistente@gmail.com" : "Gerente@gmail.com";
+        const cycleEmails = [
+            "Gerente@gmail.com",
+            "Assistente@gmail.com",
+            "Estoquista@gmail.com",
+            "Supervisor@gmail.com",
+            "Vendedor@gmail.com"
+        ];
+        const currIdx = cycleEmails.findIndex(
+            (em) => em.toLowerCase() === String(state.currentUser.email).toLowerCase()
+        );
+        const targetEmail = cycleEmails[(currIdx + 1) % cycleEmails.length];
         const targetUser = state.users.find((u) => u.email.toLowerCase() === targetEmail.toLowerCase())
-            || (isManagerRole()
-                ? { id: "temp_ass", nome: "Vitor", email: "Assistente@gmail.com", cargo: "Assistente" }
-                : { id: "temp_ger", nome: "Gustavo", email: "Gerente@gmail.com", cargo: "Gerente" });
+            || state.users[0]
+            || { id: "temp_ger", nome: "Gustavo", email: "Gerente@gmail.com", cargo: "Gerente" };
 
         state.currentUser = {
             id: targetUser.id,
