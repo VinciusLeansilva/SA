@@ -223,6 +223,8 @@
     let pendingNewUser = null;
     let toastTimer = null;
     let utilityModalHandler = null;
+    let cmdActiveIndex = 0;
+    let cmdCurrentItems = [];
 
     /* ======================================================================
        3. FUNÇÕES UTILITÁRIAS PURAS
@@ -1774,6 +1776,97 @@
         utilityModalHandler = null;
     }
 
+    function buildCmdPaletteItems(queryRaw = "") {
+        const q = queryRaw.trim().toLowerCase();
+        const items = [];
+        const screens = [
+            { label: "Ir para Painel Inicial (Bem vindo!)", sub: "Módulo", run: () => navigateTo("dashboard") },
+            { label: "Ir para Vendas e Pedidos", sub: "Módulo", mod: "vendas", run: () => navigateTo("vendas") },
+            { label: "Ir para Cadastros de Produtos", sub: "Módulo", mod: "cadastros", run: () => navigateTo("cadastros") },
+            { label: "Ir para Separação de Notas", sub: "Módulo", run: () => navigateTo("separacao") },
+            { label: "Ir para Expedição e Rastreio", sub: "Módulo", run: () => navigateTo("expedicao") },
+            { label: "Ir para Suporte e FAQ", sub: "Módulo", run: () => navigateTo("suporte") },
+            { label: "Ir para Configurações", sub: "Sistema", run: () => navigateTo("configuracoes") },
+            { label: "Alternar Tema Claro / Escuro", sub: "Preferência", run: () => applyTheme(state.theme === "dark" ? "light" : "dark") }
+        ];
+
+        screens.forEach((s) => {
+            if (s.mod && !canAccessModule(s.mod)) return;
+            if (!q || s.label.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q)) {
+                items.push(s);
+            }
+        });
+
+        if (canAccessModule("cadastros")) {
+            state.products.forEach((p) => {
+                if (!q || p.nome.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.codBarras.includes(q)) {
+                    items.push({
+                        label: p.nomeCurto || p.nome,
+                        sub: "SKU " + p.sku + " • " + p.estoque + " un.",
+                        run: () => {
+                            selectedProductId = p.id;
+                            activeCadMode = "form";
+                            navigateTo("cadastros");
+                        }
+                    });
+                }
+            });
+        }
+
+        state.orders.forEach((o) => {
+            if (!q || o.numeroNota.includes(q) || o.numeroPedido.includes(q) || o.destinatario.toLowerCase().includes(q)) {
+                items.push({
+                    label: "Nota #" + o.numeroNota + " — " + o.destinatario,
+                    sub: "Pedido " + o.numeroPedido + " (" + o.status + ")",
+                    run: () => {
+                        navigateTo("separacao");
+                        openOrderDetail(o.id);
+                    }
+                });
+            }
+        });
+
+        return items.slice(0, 10);
+    }
+
+    function renderCmdPalette(query = "") {
+        cmdCurrentItems = buildCmdPaletteItems(query);
+        cmdActiveIndex = 0;
+        const listEl = $("#cmdPaletteList");
+        if (!listEl) return;
+        if (!cmdCurrentItems.length) {
+            listEl.innerHTML = '<li style="padding:14px;color:var(--text-muted);text-align:center;">Nenhum resultado encontrado.</li>';
+            return;
+        }
+        listEl.innerHTML = cmdCurrentItems
+            .map(
+                (it, idx) =>
+                    '<li><button type="button" class="cmd-palette-item ' +
+                    (idx === cmdActiveIndex ? "active" : "") +
+                    '" data-cmd-idx="' + idx + '">' +
+                    "<span>" + escapeHtml(it.label) + "</span>" +
+                    "<small>" + escapeHtml(it.sub) + "</small>" +
+                    "</button></li>"
+            )
+            .join("");
+    }
+
+    function openCmdPalette() {
+        if (!state.currentUser) return;
+        const modal = $("#cmdPaletteModal");
+        if (!modal) return;
+        modal.hidden = false;
+        const inp = $("#cmdPaletteInput");
+        inp.value = "";
+        renderCmdPalette("");
+        inp.focus();
+    }
+
+    function closeCmdPalette() {
+        const modal = $("#cmdPaletteModal");
+        if (modal) modal.hidden = true;
+    }
+
     /* ======================================================================
        13. BINDING DE EVENTOS E DELEGAÇÃO
        ====================================================================== */
@@ -1918,6 +2011,14 @@
             const cfgBack = e.target.closest("[data-cfg-back]");
             if (cfgBack) {
                 openConfigSubView(cfgBack.dataset.cfgBack);
+                return;
+            }
+
+            const cmdItemBtn = e.target.closest("[data-cmd-idx]");
+            if (cmdItemBtn) {
+                const chosen = cmdCurrentItems[Number(cmdItemBtn.dataset.cmdIdx)];
+                closeCmdPalette();
+                if (chosen) chosen.run();
                 return;
             }
 
@@ -2364,6 +2465,26 @@
         });
 
         // Modal utilitário
+        $("#openCmdPaletteBtn").addEventListener("click", openCmdPalette);
+        $("#closeCmdPaletteBtn").addEventListener("click", closeCmdPalette);
+        $("#cmdPaletteInput").addEventListener("input", (e) => renderCmdPalette(e.target.value));
+        $("#cmdPaletteInput").addEventListener("keydown", (e) => {
+            if (!cmdCurrentItems.length) return;
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                cmdActiveIndex = (cmdActiveIndex + 1) % cmdCurrentItems.length;
+                $$("#cmdPaletteList .cmd-palette-item").forEach((b, i) => b.classList.toggle("active", i === cmdActiveIndex));
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                cmdActiveIndex = (cmdActiveIndex - 1 + cmdCurrentItems.length) % cmdCurrentItems.length;
+                $$("#cmdPaletteList .cmd-palette-item").forEach((b, i) => b.classList.toggle("active", i === cmdActiveIndex));
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                const chosen = cmdCurrentItems[cmdActiveIndex];
+                closeCmdPalette();
+                if (chosen) chosen.run();
+            }
+        });
         $("#closeUtilityModalBtn").addEventListener("click", closeUtilityModal);
         $("#utilityModalForm").addEventListener("submit", (e) => {
             e.preventDefault();
