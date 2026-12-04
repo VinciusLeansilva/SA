@@ -2511,12 +2511,27 @@
             }
         });
 
-        // Tecla ESC global (atende inclusive ao indicador "cancelar ESC" das Páginas 13 e 15)
+        // Atalhos globais (Ctrl+K, Alt+1..6 e ESC)
         document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                if ($("#cmdPaletteModal")?.hidden) openCmdPalette();
+                else closeCmdPalette();
+                return;
+            }
+            if (e.altKey && state.currentUser) {
+                const map = { "1": "dashboard", "2": "vendas", "3": "cadastros", "4": "separacao", "5": "expedicao", "6": "configuracoes" };
+                if (map[e.key]) {
+                    e.preventDefault();
+                    navigateTo(map[e.key]);
+                    return;
+                }
+            }
             if (e.key === "Escape") {
                 closeAllTransientOverlays();
                 $("#deleteProductModal").hidden = true;
                 closeUtilityModal();
+                closeCmdPalette();
                 $("#sidebar").classList.remove("mobile-open");
             }
         });
