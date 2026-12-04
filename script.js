@@ -1446,9 +1446,13 @@
     }
 
     function askDeleteSelectedUsers() {
-        const checked = $$(".user-row-check:checked").map((el) => el.value);
+        const checked = $(".user-row-check:checked").map((el) => el.value);
         if (!checked.length) {
             showToast("Marque ao menos um usuário na lista para excluir.");
+            return;
+        }
+        if (state.currentUser && checked.includes(state.currentUser.id)) {
+            showToast("Você não pode excluir a própria conta em uso.");
             return;
         }
         $("#userDeleteConfirmBox").hidden = false;
