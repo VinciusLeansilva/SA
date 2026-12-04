@@ -2118,7 +2118,8 @@
         });
         $("#sidebarHamburger").addEventListener("click", () => navigateTo("dashboard"));
         $("#mobileMenuBtn").addEventListener("click", () => {
-            $("#sidebar").classList.toggle("mobile-open");
+            const open = $("#sidebar").classList.toggle("mobile-open");
+            $("#mobileMenuBtn").setAttribute("aria-expanded", open ? "true" : "false");
         });
 
         // Menu do Avatar no canto superior direito
@@ -2126,6 +2127,7 @@
             e.stopPropagation();
             const drop = $("#profileDropdown");
             drop.hidden = !drop.hidden;
+            $("#profileMenuBtn").setAttribute("aria-expanded", drop.hidden ? "false" : "true");
         });
 
         // Toast
