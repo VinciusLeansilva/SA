@@ -576,7 +576,10 @@
                     <div id="sepSubDetail" hidden>
                         <div class="sep-detail-with-rail">
                             <div class="sep-detail-main">
-                                <button type="button" id="btnBackFromNota" class="btn-back-pill">&larr; Voltar</button>
+                                <div class="nota-top-actions">
+                                    <button type="button" id="btnBackFromNota" class="btn-back-pill">&larr; Voltar</button>
+                                    <button type="button" id="btnPrintRomaneio" class="btn-outline-blue">Imprimir Romaneio</button>
+                                </div>
 
                                 <h1 class="nota-heading">Dados da nota</h1>
 
@@ -603,6 +606,11 @@
                                 </div>
 
                                 <hr class="nota-divider">
+
+                                <div class="nota-scan-bar">
+                                    <input type="text" id="notaScanInput" placeholder="Bipar ou digitar SKU / Cód. Barras e pressionar Enter (ex: W11225557)..." aria-label="Conferência por SKU">
+                                    <span id="notaScanProgress" class="scan-status-pill">0/1 conferidos</span>
+                                </div>
 
                                 <h2 class="nota-items-title">Itens da nota</h2>
 
