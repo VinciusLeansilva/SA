@@ -2023,11 +2023,15 @@
             const currentImg = prod?.imagemUrl || "img/logo.png";
             openUtilityModal(
                 "Imagens do Produto",
-                `<img src="${escapeHtml(currentImg)}" alt="Prévia do produto" class="preview-prod-img" onerror="this.src='img/logo.png'">
-                 <div class="ops-field">
-                     <label for="modalImgUrl">URL ou caminho da imagem</label>
-                     <input type="text" id="modalImgUrl" value="${escapeHtml(currentImg)}" placeholder="https://...">
-                 </div>`,
+                '<img id="modalImgPreviewEl" src="' + escapeHtml(currentImg) + '" alt="Prévia do produto" class="preview-prod-img" onerror="this.src=\'img/logo.png\'">' +
+                '<div class="ops-field">' +
+                    '<label for="modalImgFile">Enviar imagem do computador</label>' +
+                    '<input type="file" id="modalImgFile" accept="image/*">' +
+                "</div>" +
+                '<div class="ops-field">' +
+                    '<label for="modalImgUrl">Ou informe URL / caminho</label>' +
+                    '<input type="text" id="modalImgUrl" value="' + escapeHtml(currentImg) + '" placeholder="https://...">' +
+                "</div>",
                 () => {
                     const url = $("#modalImgUrl").value.trim() || "img/logo.png";
                     if (prod) {
@@ -2038,6 +2042,20 @@
                     showToast("Imagem do produto atualizada.");
                 }
             );
+            const fileInput = $("#modalImgFile");
+            if (fileInput) {
+                fileInput.addEventListener("change", () => {
+                    const file = fileInput.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const dataUrl = String(reader.result || "");
+                        $("#modalImgUrl").value = dataUrl;
+                        $("#modalImgPreviewEl").src = dataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
         });
 
         // Cards de KPI clicáveis no Dashboard
