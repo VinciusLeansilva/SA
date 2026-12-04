@@ -2844,6 +2844,31 @@ html[data-theme="light"] .white-icon {
     color: #ffb057;
 }
 
+.faq-card {
+    margin-top: 20px;
+}
+
+.faq-item {
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 0;
+}
+
+.faq-item:last-child {
+    border-bottom: none;
+}
+
+.faq-item summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.96rem;
+}
+
+.faq-item p {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
 .utility-modal-card {
     width: min(440px, 100%);
     background-color: var(--bg-card-login);
