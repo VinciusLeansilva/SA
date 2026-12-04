@@ -116,20 +116,34 @@
                         &#9776;
                     </button>
                     <ul id="mainNavList" class="nav-list">
-                        <li data-role-guard="gerente">
-                            <button type="button" class="nav-link" data-nav="vendas">Vendas</button>
+                        <li data-role-guard="vendas">
+                            <button type="button" class="nav-link" data-nav="vendas">
+                                <span>Vendas</span>
+                            </button>
                         </li>
-                        <li data-role-guard="gerente">
-                            <button type="button" class="nav-link" data-nav="cadastros">Cadastros</button>
+                        <li data-role-guard="cadastros">
+                            <button type="button" class="nav-link" data-nav="cadastros">
+                                <span>Cadastros</span>
+                                <span id="badgeCadDrafts" class="nav-count-badge" hidden>0</span>
+                            </button>
                         </li>
                         <li>
-                            <button type="button" class="nav-link" data-nav="separacao">Separação</button>
+                            <button type="button" class="nav-link" data-nav="separacao">
+                                <span>Separação</span>
+                                <span id="badgeSepWait" class="nav-count-badge badge-warn" hidden>0</span>
+                            </button>
                         </li>
                         <li class="nav-gap">
-                            <button type="button" class="nav-link" data-nav="expedicao">Expedição</button>
+                            <button type="button" class="nav-link" data-nav="expedicao">
+                                <span>Expedição</span>
+                                <span id="badgeExpReady" class="nav-count-badge" hidden>0</span>
+                            </button>
                         </li>
                         <li>
-                            <button type="button" class="nav-link" data-nav="suporte">Suporte</button>
+                            <button type="button" class="nav-link" data-nav="suporte">
+                                <span>Suporte</span>
+                                <span id="badgeSupOpen" class="nav-count-badge" hidden>0</span>
+                            </button>
                         </li>
                     </ul>
                 </div>
@@ -137,9 +151,16 @@
                 <hr class="sidebar-divider">
 
                 <div class="sidebar-bottom-nav">
-                    <button type="button" class="nav-link" data-nav="configuracoes">Configurações</button>
+                    <button type="button" class="nav-link" data-nav="configuracoes">
+                        <span>Configurações</span>
+                    </button>
                 </div>
             </nav>
+
+            <footer class="sidebar-status-footer">
+                <span class="sync-dot" aria-hidden="true"></span>
+                <span id="sidebarSyncText">Dados salvos localmente</span>
+            </footer>
         </aside>
 
         <!-- ÁREA DE CONTEÚDO -->
