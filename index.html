@@ -695,9 +695,20 @@
                     <div class="ops-split-grid">
                         <form id="newSaleForm" class="dark-panel-box">
                             <h2 class="panel-blue-heading">Nova Venda / Nota</h2>
-                            <div class="ops-field">
-                                <label for="saleRecipient">Destinatário / Cliente</label>
-                                <input type="text" id="saleRecipient" placeholder="Ex: Havan.SA ou Magazine Luiza" required>
+                            <div class="ops-row-2">
+                                <div class="ops-field">
+                                    <label for="saleRecipient">Destinatário / Cliente</label>
+                                    <input type="text" id="saleRecipient" placeholder="Ex: Havan.SA" required>
+                                </div>
+                                <div class="ops-field">
+                                    <label for="saleChannel">Canal de Venda</label>
+                                    <select id="saleChannel">
+                                        <option value="Mercado Livre">Mercado Livre</option>
+                                        <option value="B2B Corporativo">B2B Corporativo</option>
+                                        <option value="Shopee">Shopee</option>
+                                        <option value="Loja Oficial">Loja Oficial</option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="ops-field">
                                 <label for="saleProductSelect">Produto em Estoque</label>
@@ -718,6 +729,7 @@
                                     </select>
                                 </div>
                             </div>
+                            <p id="saleLiveTotal" class="sale-total-preview">Subtotal estimado: <strong>R$0,00</strong></p>
                             <button type="submit" class="btn-outline-blue btn-full">GERAR NOTA PARA SEPARAÇÃO</button>
                         </form>
 
