@@ -1663,9 +1663,18 @@
         showToast("Usuário(s) removido(s) com sucesso.");
     }
 
-    function renderActivityHistory() {
+    function renderActivityHistory(filterVal = $("#historyFilterInput")?.value || "") {
+        const q = filterVal.trim().toLowerCase();
+        const filtered = state.activities.filter((a) => {
+            if (!q) return true;
+            return a.nome.toLowerCase().includes(q) || a.cargo.toLowerCase().includes(q) || a.logou.includes(q);
+        });
         const tbody = $("#activityHistoryBody");
-        tbody.innerHTML = state.activities
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="3">Nenhum registro encontrado.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = filtered
             .map(
                 (act) => `
                 <tr>
@@ -2435,6 +2444,7 @@
 
         // Gerenciar Usuários (Páginas 19 a 21)
         $("#userFilterInput").addEventListener("input", (e) => renderUsersAdminTable(e.target.value));
+        $("#historyFilterInput").addEventListener("input", (e) => renderActivityHistory(e.target.value));
         $("#usersAdminTableBody").addEventListener("change", (e) => {
             const roleSel = e.target.closest("[data-edit-user-role]");
             if (!roleSel) return;
