@@ -581,6 +581,7 @@
             ordBadge.textContent = n === 1 ? "1 nota ativa" : n + " notas ativas";
         }
 
+        renderDashboardChart();
         const query = searchTerm.trim().toLowerCase();
         const filteredMovs = state.movements.filter((m) => {
             if (!query) return true;
@@ -617,6 +618,33 @@
                 `;
             })
             .join("");
+    }
+
+    function renderDashboardChart() {
+        const mount = $("#analyticsSvgMount");
+        const pills = $("#analyticsPillsRow");
+        if (!mount || !pills) return;
+
+        const totalIn = state.movements
+            .filter((m) => m.tipo === "entrada")
+            .reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
+        const totalOut = state.movements
+            .filter((m) => m.tipo === "saida")
+            .reduce((s, m) => s + (Number(m.quantidade) || 0), 0);
+        const sum = Math.max(1, totalIn + totalOut);
+        const inPct = Math.round((totalIn / sum) * 100);
+        const outPct = 100 - inPct;
+
+        pills.innerHTML =
+            '<span class="flow-stat-pill mov-entrada">Entradas: +' + totalIn + " un. (" + inPct + "%)</span>" +
+            '<span class="flow-stat-pill mov-saida">Saídas: -' + totalOut + " un. (" + outPct + "%)</span>";
+
+        mount.innerHTML =
+            '<svg viewBox="0 0 600 28" preserveAspectRatio="none" role="img" aria-label="Proporção de entradas e saídas">' +
+            '<rect x="0" y="4" width="600" height="20" rx="10" fill="#eef2f6"/>' +
+            '<rect x="0" y="4" width="' + Math.max(12, Math.round(6 * inPct)) + '" height="20" rx="10" fill="#1b873a"/>' +
+            '<rect x="' + Math.max(12, Math.round(6 * inPct)) + '" y="4" width="' + Math.max(0, 600 - Math.round(6 * inPct)) + '" height="20" rx="10" fill="#1967d2"/>' +
+            "</svg>";
     }
 
     function logMovement(tipo, produto, quantidade) {
