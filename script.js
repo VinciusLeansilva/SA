@@ -1300,6 +1300,16 @@
     /* ======================================================================
        10. MÓDULOS OPERACIONAIS INTEGRADOS (Vendas, Expedição e Suporte)
        ====================================================================== */
+    function updateSaleTotalPreview() {
+        const prodId = $("#saleProductSelect")?.value;
+        const qty = Math.max(1, parseInt($("#saleQty")?.value, 10) || 1);
+        const prod = state.products.find((p) => p.id === prodId);
+        const el = $("#saleLiveTotal");
+        if (!el) return;
+        const subtotal = prod ? (Number(prod.preco) || 0) * qty : 0;
+        el.innerHTML = "Subtotal estimado: <strong>" + formatBRL(subtotal) + "</strong>";
+    }
+
     function renderVendas() {
         const select = $("#saleProductSelect");
         const available = state.products.filter((p) => p.status === "feito");
@@ -1310,6 +1320,7 @@
             )
             .join("");
 
+        updateSaleTotalPreview();
         const tbody = $("#salesHistoryBody");
         tbody.innerHTML = state.orders
             .map((o) => {
@@ -1337,6 +1348,10 @@
         const prod = state.products.find((p) => p.id === prodId);
         if (!destinatario || !prod) {
             showToast("Preencha o destinatário e escolha um produto válido.");
+            return;
+        }
+        if (qty > Number(prod.estoque)) {
+            showToast("Quantidade solicitada supera o saldo disponível (" + prod.estoque + " un.).");
             return;
         }
 
@@ -2203,6 +2218,8 @@
         $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
 
         // Formulários operacionais (Vendas & Suporte)
+        $("#saleProductSelect").addEventListener("change", updateSaleTotalPreview);
+        $("#saleQty").addEventListener("input", updateSaleTotalPreview);
         $("#newSaleForm").addEventListener("submit", handleNewSaleSubmit);
         $("#supportForm").addEventListener("submit", handleSupportSubmit);
 

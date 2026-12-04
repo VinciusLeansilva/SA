@@ -2767,6 +2767,15 @@ html[data-theme="light"] .white-icon {
     gap: 12px;
 }
 
+.sale-total-preview {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background-color: rgba(0, 136, 255, 0.1);
+    border: 1px solid rgba(0, 136, 255, 0.3);
+    font-size: 0.92rem;
+}
+
 .btn-full {
     width: 100%;
     text-align: center;
