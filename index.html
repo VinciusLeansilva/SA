@@ -1,106 +1,1088 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Início | StockControl</title>
+    <meta name="description" content="StockControl - Controle Inteligente de Estoque">
+    <title>StockControl — Controle Inteligente de Estoque</title>
     <link rel="icon" href="img/icon-192.png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="layout">
-        <aside class="sidebar" id="sidebar">
-            <a href="index.html" class="logo">
-                <img src="img/logo.png" alt="Logo StockControl">
+    <!-- TELA 1: SPLASH DE IDENTIDADE VISUAL -->
+    <div id="splashScreen" class="splash-screen" aria-hidden="true">
+        <div class="brand-lockup brand-lockup-lg">
+            <img src="img/logo.png" alt="StockControl — Controle Inteligente de Estoque" class="brand-img" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+            <div class="brand-fallback" hidden>
+                <span class="brand-wordmark"><strong>Stock</strong>Control</span>
+                <small>CONTROLE INTELIGENTE DE ESTOQUE</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST GLOBAL (Fiel à Página 17) -->
+    <aside id="appToast" class="toast-notification" role="status" aria-live="polite" hidden>
+        <span class="toast-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+                <circle cx="12" cy="12" r="10" fill="#2eb82e" stroke="#ffffff" stroke-width="1.8"/>
+                <path d="M7.5 12.3L10.6 15.4L16.8 9.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </span>
+        <p id="toastMessage" class="toast-text">Pedido separado com sucesso.</p>
+        <button type="button" id="toastCloseBtn" class="toast-close" aria-label="Fechar notificação">&times;</button>
+    </aside>
+
+    <!-- TELA 2: LOGIN -->
+    <main id="loginView" class="login-view">
+        <section class="login-card" aria-label="Acesso ao StockControl">
+            <header class="login-header">
+                <img src="img/logo.png" alt="StockControl" class="login-logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+                <div class="brand-fallback" hidden>
+                    <span class="brand-wordmark"><strong>Stock</strong>Control</span>
+                    <small>CONTROLE INTELIGENTE DE ESTOQUE</small>
+                </div>
+            </header>
+
+            <hr class="login-divider">
+
+            <form id="loginForm" class="login-form" novalidate>
+                <p id="loginAlert" class="login-alert" role="alert" hidden></p>
+
+                <div class="login-field">
+                    <label for="loginEmail">Email</label>
+                    <div class="login-input-box">
+                        <span class="input-icon icon-blue" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/>
+                            </svg>
+                        </span>
+                        <input type="email" id="loginEmail" name="email" placeholder="Digite seu email" autocomplete="username" required>
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="loginSenha">Senha</label>
+                    <div class="login-input-box">
+                        <span class="input-icon icon-gold" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm3 11c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>
+                            </svg>
+                        </span>
+                        <input type="password" id="loginSenha" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+                        <button type="button" class="eye-btn" data-toggle-pass="loginSenha" aria-label="Mostrar ou ocultar senha">
+                            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                                <circle cx="12" cy="12" r="3" fill="currentColor"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="login-options">
+                    <label class="remember-check" for="loginRemember">
+                        <input type="checkbox" id="loginRemember">
+                        <span>Lembrar-me</span>
+                    </label>
+                    <button type="button" id="forgotPassBtn" class="forgot-link">Esqueceu sua senha?</button>
+                </div>
+
+                <button type="submit" class="btn-entrar">Entrar</button>
+
+                <footer class="login-demo-bar" aria-label="Perfis rápidos para demonstração">
+                    <span>Acesso rápido (senha <code>123456</code>):</span>
+                    <div class="demo-pills">
+                        <button type="button" class="demo-pill" data-demo-email="Gerente@gmail.com">Gerente (Acesso total)</button>
+                        <button type="button" class="demo-pill" data-demo-email="Assistente@gmail.com">Assistente (Restrito)</button>
+                    </div>
+                </footer>
+            </form>
+        </section>
+    </main>
+
+    <!-- ESTRUTURA PRINCIPAL DO SISTEMA (Páginas 3 a 25) -->
+    <div id="appShell" class="app-shell" hidden>
+        <!-- MENU LATERAL COM DIVISÓRIA AZUL À DIREITA -->
+        <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
+            <a href="#dashboard" id="brandHomeLink" class="sidebar-brand" title="Voltar ao Painel Inicial">
+                <img src="img/logo.png" alt="StockControl" class="sidebar-logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+                <div class="brand-fallback" hidden>
+                    <span class="brand-wordmark"><strong>Stock</strong>Control</span>
+                </div>
             </a>
 
-            <nav class="menu">
-                <a href="index.html" class="ativo">Início</a>
-                <a href="produtos.html">Cadastros</a>
-                <a href="pedidos.html">Pedidos</a>
-                <a href="sobre.html">Suporte e Sobre</a>
-                <hr>
-                <a href="configuracoes.html">Configurações</a>
-                <a href="login.html">Sair</a>
-            </nav>
+            <nav class="sidebar-menu" aria-label="Módulos do sistema">
+                <div class="sidebar-top-row">
+                    <button type="button" id="sidebarHamburger" class="circle-menu-btn" title="Painel Inicial (Bem vindo!)" aria-label="Ir para tela inicial">
+                        &#9776;
+                    </button>
+                    <ul id="mainNavList" class="nav-list">
+                        <li data-role-guard="gerente">
+                            <button type="button" class="nav-link" data-nav="vendas">Vendas</button>
+                        </li>
+                        <li data-role-guard="gerente">
+                            <button type="button" class="nav-link" data-nav="cadastros">Cadastros</button>
+                        </li>
+                        <li>
+                            <button type="button" class="nav-link" data-nav="separacao">Separação</button>
+                        </li>
+                        <li class="nav-gap">
+                            <button type="button" class="nav-link" data-nav="expedicao">Expedição</button>
+                        </li>
+                        <li>
+                            <button type="button" class="nav-link" data-nav="suporte">Suporte</button>
+                        </li>
+                    </ul>
+                </div>
 
-            <p class="grupo">Equipe: Arthur V., Felipe E., Vinicius Leandro, Vitor</p>
+                <hr class="sidebar-divider">
+
+                <div class="sidebar-bottom-nav">
+                    <button type="button" class="nav-link" data-nav="configuracoes">Configurações</button>
+                </div>
+            </nav>
         </aside>
 
-        <div class="coluna-direita">
-            <header class="topo">
-                <button type="button" class="btn-menu" id="btnMenu">&#9776;</button>
-                <div class="perfil">
-                    <div class="avatar" id="perfilInicial">V</div>
-                    <div>
-                        <strong id="perfilNome">Vinicius Leandro</strong><br>
-                        <small id="perfilCargo">Gerente</small>
+        <!-- ÁREA DE CONTEÚDO -->
+        <div class="main-stage">
+            <!-- BARRA MOBILE + AVATAR DO PERFIL NO CANTO SUPERIOR DIREITO -->
+            <header class="stage-topbar">
+                <button type="button" id="mobileMenuBtn" class="mobile-menu-trigger" aria-label="Abrir menu lateral">
+                    &#9776;
+                </button>
+
+                <div class="profile-widget" id="profileWidgetWrap">
+                    <button type="button" id="profileMenuBtn" class="profile-badge" aria-haspopup="true" aria-expanded="false" title="Opções da conta">
+                        <span class="profile-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="#1e88e5">
+                                <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                            </svg>
+                        </span>
+                        <span id="headerRoleLabel" class="profile-role">Gerente</span>
+                    </button>
+
+                    <div id="profileDropdown" class="profile-dropdown" role="menu" hidden>
+                        <p class="profile-dropdown-info">
+                            <strong id="dropdownUserName">Gustavo</strong>
+                            <small id="dropdownUserEmail">Gerente@gmail.com</small>
+                        </p>
+                        <button type="button" role="menuitem" data-profile-action="home">Painel Inicial (Bem vindo!)</button>
+                        <button type="button" role="menuitem" data-profile-action="switch-role">Alternar Gerente / Assistente</button>
+                        <button type="button" role="menuitem" data-profile-action="settings">Configurações</button>
+                        <hr>
+                        <button type="button" role="menuitem" class="danger-item" data-profile-action="logout">Sair da conta</button>
                     </div>
                 </div>
             </header>
 
-            <main class="conteudo">
-                <h1 class="titulo-grande" id="tituloBoasVindas">Bem-vindo!</h1>
+            <main id="mainContent" class="stage-body">
+                <!-- ==========================================
+                     PÁGINAS 3 & 4: DASHBOARD ("Bem vindo!")
+                     ========================================== -->
+                <section id="view-dashboard" class="view-section">
+                    <h1 class="welcome-heading">Bem vindo!</h1>
 
-                <form class="pesquisa" action="produtos.html" method="get">
-                    <input type="search" name="q" placeholder="Pesquisar hardware, periférico ou SKU...">
-                </form>
+                    <div class="pill-search-wrap">
+                        <input type="search" id="dashboardSearch" class="pill-search-input" placeholder="Pesquisar..." aria-label="Pesquisar movimentações ou produtos">
+                    </div>
 
-                <section class="cards">
-                    <article class="card-info">
-                        <div class="card-icone">UN</div>
-                        <div>
-                            <p class="card-titulo">Produtos em estoque</p>
-                            <p class="card-numero" id="painelTotalUnidades">0</p>
-                            <span class="selo selo-azul" id="painelTotalCadastros">0 produtos</span>
+                    <div class="kpi-grid">
+                        <article class="kpi-card" id="kpiCardStock" title="Clique para ver produtos em estoque">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-top">
+                                    <div class="kpi-icon-box kpi-blue" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#0d6efd" stroke-width="1.8" stroke-linejoin="round">
+                                            <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
+                                            <path d="M3 8l9 5 9-5"/>
+                                            <path d="M12 13v8"/>
+                                            <path d="M7.5 5.5l9 5"/>
+                                        </svg>
+                                    </div>
+                                    <div class="kpi-metrics">
+                                        <h2>Produtos em estoque</h2>
+                                        <p id="kpiTotalItems" class="kpi-value text-blue">1.248</p>
+                                        <span class="kpi-subtitle">Total de itens disponíveis</span>
+                                    </div>
+                                </div>
+                                <footer class="kpi-footer">
+                                    <span class="kpi-trend trend-blue">&#8599; 12%</span>
+                                    <span class="kpi-compare">vs. mês anterior</span>
+                                </footer>
+                            </div>
+                        </article>
+
+                        <article class="kpi-card" id="kpiCardLow">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-top">
+                                    <div class="kpi-icon-box kpi-orange" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#f57c00" stroke-width="2" stroke-linejoin="round">
+                                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                            <line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round"/>
+                                            <circle cx="12" cy="17" r="1" fill="#f57c00" stroke="none"/>
+                                        </svg>
+                                    </div>
+                                    <div class="kpi-metrics">
+                                        <h2>Itens com baixo estoque</h2>
+                                        <p id="kpiLowItems" class="kpi-value text-orange">23</p>
+                                        <span class="kpi-subtitle">Precisam de atenção</span>
+                                    </div>
+                                </div>
+                                <footer class="kpi-footer">
+                                    <span class="kpi-trend trend-orange">&#8593; 8%</span>
+                                    <span class="kpi-compare">vs. mês anterior</span>
+                                </footer>
+                            </div>
+                        </article>
+                    </div>
+
+                    <section class="movements-card" aria-label="Últimas movimentações de estoque">
+                        <div class="table-responsive">
+                            <table class="movements-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Tipo</th>
+                                        <th>Produto</th>
+                                        <th>Quantidade</th>
+                                        <th>Usuário</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="movementsTableBody"></tbody>
+                            </table>
                         </div>
-                    </article>
-
-                    <article class="card-info verde">
-                        <div class="card-icone">R$</div>
-                        <div>
-                            <p class="card-titulo">Valor em estoque</p>
-                            <p class="card-numero" id="painelValorTotal">R$ 0,00</p>
-                            <span class="selo selo-verde">Patrimônio ativo</span>
-                        </div>
-                    </article>
-
-                    <a class="card-info alerta" href="produtos.html?filtro=baixo">
-                        <div class="card-icone">!</div>
-                        <div>
-                            <p class="card-titulo">Estoque baixo</p>
-                            <p class="card-numero" id="painelBaixoEstoque">0</p>
-                            <span class="selo selo-laranja">Reposição urgente</span>
-                        </div>
-                    </a>
+                    </section>
                 </section>
 
-                <section>
-                    <h2 class="subtitulo-secao">Últimas movimentações</h2>
-                    <div class="tabela-box">
-                        <table class="tabela">
-                            <thead>
-                                <tr>
-                                    <th>Data/Hora</th>
-                                    <th>Tipo</th>
-                                    <th>Produto</th>
-                                    <th>Quantidade</th>
-                                    <th>Usuário</th>
-                                </tr>
-                            </thead>
-                            <tbody id="corpoMovimentacoes"></tbody>
-                        </table>
+                <!-- ==========================================
+                     PÁGINAS 5, 6, 7, 8: MÓDULO CADASTROS
+                     ========================================== -->
+                <section id="view-cadastros" class="view-section" hidden>
+                    <!-- SUB-VIEW A: FICHA DE CADASTRO / EDIÇÃO DE PRODUTO (Página 5) -->
+                    <div id="cadSubForm" class="cad-subview">
+                        <h1 class="section-caps-title">CADASTRO DE PRODUTOS</h1>
+
+                        <div class="cad-header-pills">
+                            <input type="text" id="prodNameInput" class="white-pill-title" placeholder="Nome completo do produto" aria-label="Nome do produto">
+                            <label class="white-pill-search" for="prodQuickSearch">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#111" stroke-width="2.3">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round"/>
+                                </svg>
+                                <input type="search" id="prodQuickSearch" placeholder="Pesquisa" aria-label="Pesquisar produto cadastrado">
+                            </label>
+                        </div>
+
+                        <div class="cad-main-grid">
+                            <div class="cad-left-col">
+                                <div class="cad-toolbar-pills">
+                                    <button type="button" id="btnProductImages" class="white-pill-btn">Imagens</button>
+                                    <button type="button" id="btnSaveProduct" class="white-pill-btn pill-accent">Salvar</button>
+                                    <button type="button" id="btnSaveDraft" class="white-pill-btn pill-subtle">Salvar Rascunho</button>
+                                </div>
+
+                                <div class="spec-sheet" role="group" aria-label="Especificações comerciais do produto">
+                                    <div class="spec-row">
+                                        <label for="prodSku" class="spec-label">SKU:</label>
+                                        <input type="text" id="prodSku" class="spec-input" placeholder="Ex: W11225557">
+                                    </div>
+                                    <div class="spec-row">
+                                        <label for="prodPrice" class="spec-label">Preço:</label>
+                                        <input type="text" id="prodPrice" class="spec-input" placeholder="R$0,00">
+                                    </div>
+                                    <div class="spec-row">
+                                        <label for="prodStock" class="spec-label">Estoque:</label>
+                                        <input type="text" id="prodStock" class="spec-input" placeholder="0 produtos">
+                                    </div>
+                                    <div class="spec-row spec-row-promo">
+                                        <span class="spec-label">Promoção:</span>
+                                        <input type="text" id="prodPromoDay" class="spec-input spec-promo-day" placeholder="Dia" aria-label="Dia da promoção">
+                                        <input type="text" id="prodPromoPrice" class="spec-input spec-promo-price" placeholder="Preço" aria-label="Preço promocional">
+                                    </div>
+                                    <div class="spec-row">
+                                        <label for="prodBarcode" class="spec-label">Cod. Barras:</label>
+                                        <input type="text" id="prodBarcode" class="spec-input" placeholder="7890000000000">
+                                    </div>
+                                    <div class="spec-row">
+                                        <label for="prodSupplier" class="spec-label">Fornecedor:</label>
+                                        <input type="text" id="prodSupplier" class="spec-input" placeholder="Nome do fornecedor">
+                                    </div>
+                                    <div class="spec-row">
+                                        <label for="prodPlatform" class="spec-label">Plataforma:</label>
+                                        <input type="text" id="prodPlatform" class="spec-input" placeholder="Mercado Livre">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="cad-right-col">
+                                <article class="desc-card desc-short-card">
+                                    <label for="prodShortDesc" class="desc-card-title">Breve descrição:</label>
+                                    <textarea id="prodShortDesc" class="desc-textarea short" rows="3" placeholder="Resumo comercial e aplicação do produto..."></textarea>
+                                </article>
+
+                                <article class="desc-card desc-full-card">
+                                    <div class="desc-card-header">
+                                        <label for="prodFullDesc" class="desc-card-title">Descrição do Produto:</label>
+                                        <button type="button" id="toggleEditSpecsBtn" class="tiny-edit-btn">Editar ficha</button>
+                                    </div>
+                                    <ul id="prodSpecsList" class="specs-bullet-list"></ul>
+                                    <textarea id="prodFullDesc" class="desc-textarea full" rows="9" placeholder="Uma linha por tópico (Ex: Marca: Brastemp)" hidden></textarea>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW B: PRODUTOS CADASTRADOS / RASCUNHOS / ESTOQUE (Página 7) -->
+                    <div id="cadSubList" class="cad-subview" hidden>
+                        <header class="section-icon-header">
+                            <h1 id="cadListHeading" class="section-caps-title">PRODUTOS CADASTRADOS</h1>
+                            <span class="header-line-icon" aria-hidden="true">
+                                <svg viewBox="0 0 32 32" width="38" height="38" fill="none" stroke="#ffffff" stroke-width="1.8">
+                                    <rect x="3" y="4" width="26" height="18" rx="2"/>
+                                    <line x1="3" y1="19" x2="29" y2="19"/>
+                                    <path d="M12 22l-1 4h10l-1-4"/>
+                                    <line x1="9" y1="26" x2="23" y2="26"/>
+                                    <path d="M10 8h2l1.6 5.5h5.8L21 9.5h-8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle cx="14.2" cy="15.5" r="1" fill="#ffffff"/>
+                                    <circle cx="18.8" cy="15.5" r="1" fill="#ffffff"/>
+                                </svg>
+                            </span>
+                        </header>
+
+                        <div id="registeredProductsList" class="registered-list custom-scroll" role="list"></div>
+                    </div>
+
+                    <!-- SUB-VIEW C: LOCAL PRODUTO (Página 8) -->
+                    <div id="cadSubLocal" class="cad-subview" hidden>
+                        <header class="section-icon-header">
+                            <h1 class="section-caps-title">LOCAL PRODUTO</h1>
+                            <span class="header-line-icon" aria-hidden="true">
+                                <svg viewBox="0 0 28 28" width="36" height="36" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round">
+                                    <path d="M14 2L25 8v12l-11 6L3 20V8l11-6z"/>
+                                    <path d="M3 8l11 6 11-6"/>
+                                    <path d="M14 14v12"/>
+                                    <path d="M8.5 5l11 6"/>
+                                </svg>
+                            </span>
+                        </header>
+                        <p class="local-lead">Ache qualquer produto do estoque bem aqui, localizamos o produto e mandamos onde ele se encontra.</p>
+
+                        <div class="locator-card">
+                            <div class="locator-search-row">
+                                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#111" stroke-width="2.2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round"/>
+                                </svg>
+                                <input type="search" id="locatorSearchInput" value="W11225557" placeholder="Digite SKU, código de barras ou nome do produto..." aria-label="Buscar endereço do produto no estoque">
+                            </div>
+                            <div class="locator-table-wrap">
+                                <table class="locator-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Produto</th>
+                                            <th>Cod. Barras</th>
+                                            <th>Local do produto no estoque</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="locatorTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NAVEGAÇÃO INFERIOR DE AÇÕES DO CADASTRO (Páginas 5, 7 e 8) -->
+                    <nav class="cad-bottom-actions" aria-label="Ferramentas de cadastro de produtos">
+                        <button type="button" class="cad-action-link" data-cad-action="feitos">-Feitos</button>
+                        <button type="button" class="cad-action-link" data-cad-action="rascunhos">-Rascunhos</button>
+                        <button type="button" class="cad-action-link" data-cad-action="excluir">-Excluir</button>
+                        <button type="button" class="cad-action-link" data-cad-action="estoque">-Estoque</button>
+                        <button type="button" class="cad-action-link" data-cad-action="novo">-Novo Produto</button>
+                        <button type="button" class="cad-action-link" data-cad-action="clipe">-Clipe Produto</button>
+                        <button type="button" class="cad-action-link" data-cad-action="local">-Local Produto</button>
+                        <button type="button" class="cad-action-link" data-cad-action="ajuda">-Pedir ajuda</button>
+                    </nav>
+                </section>
+
+                <!-- ==========================================
+                     PÁGINAS 9 A 17: MÓDULO SEPARAÇÃO
+                     ========================================== -->
+                <section id="view-separacao" class="view-section" hidden>
+                    <!-- SUB-VIEW LISTA DE SEPARAÇÃO (Páginas 9 & 10) -->
+                    <div id="sepSubList">
+                        <div class="pill-search-wrap">
+                            <input type="search" id="sepSearchInput" class="pill-search-input" placeholder="Pesquisar... (ex: Havan, 1385, Correio)" aria-label="Pesquisar pedidos em separação">
+                        </div>
+
+                        <!-- OVERLAY DE CLIENTE PESQUISADO (Fiel à Página 10 - Havan) -->
+                        <section id="sepClientOverlay" class="client-stock-overlay" aria-label="Resultado rápido por destinatário" hidden>
+                            <header class="client-overlay-header">
+                                <h2 id="overlayClientTitle">Havan</h2>
+                                <button type="button" id="closeClientOverlayBtn" class="overlay-mini-close" title="Fechar prévia">&times;</button>
+                            </header>
+                            <div class="table-responsive">
+                                <table class="client-overlay-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Produto</th>
+                                            <th>Categoria</th>
+                                            <th>Quantidade</th>
+                                            <th>Localização</th>
+                                            <th>Entrada</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="overlayClientBody"></tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <div class="sep-layout-with-rail">
+                            <div class="sep-board">
+                                <div class="sep-counters" role="tablist" aria-label="Filtro por estágio de separação">
+                                    <button type="button" class="sep-counter-tab active" data-sep-filter="aguardando" role="tab" aria-selected="true">
+                                        <span>Em separação</span>
+                                        <strong id="countEmSeparacao">1</strong>
+                                    </button>
+                                    <button type="button" class="sep-counter-tab" data-sep-filter="separado" role="tab" aria-selected="false">
+                                        <span>Separado</span>
+                                        <strong id="countSeparado">0</strong>
+                                    </button>
+                                    <button type="button" class="sep-counter-tab" data-sep-filter="pronto" role="tab" aria-selected="false">
+                                        <span>Pronto para envio</span>
+                                        <strong id="countProntoEnvio">0</strong>
+                                    </button>
+                                </div>
+
+                                <div id="sepOrdersList" class="sep-orders-list"></div>
+                            </div>
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW DADOS DA NOTA (Páginas 11 a 17) -->
+                    <div id="sepSubDetail" hidden>
+                        <div class="sep-detail-with-rail">
+                            <div class="sep-detail-main">
+                                <button type="button" id="btnBackFromNota" class="btn-back-pill">&larr; Voltar</button>
+
+                                <h1 class="nota-heading">Dados da nota</h1>
+
+                                <div id="notaStatusBadge" class="nota-status-pill status-waiting">
+                                    <span class="status-dot" aria-hidden="true"></span>
+                                    <span id="notaStatusText">aguardando separação</span>
+                                </div>
+
+                                <hr class="nota-divider">
+
+                                <div class="nota-meta-grid">
+                                    <div>
+                                        <span class="nota-meta-label">Destinatário</span>
+                                        <strong id="notaRecipient" class="nota-meta-value">Havan.SA</strong>
+                                    </div>
+                                    <div>
+                                        <span class="nota-meta-label">Número</span>
+                                        <strong id="notaNumber" class="nota-meta-value">1351</strong>
+                                    </div>
+                                    <div>
+                                        <span class="nota-meta-label">Data de emissão</span>
+                                        <strong id="notaDate" class="nota-meta-value">09/06/2026</strong>
+                                    </div>
+                                </div>
+
+                                <hr class="nota-divider">
+
+                                <h2 class="nota-items-title">Itens da nota</h2>
+
+                                <div class="nota-table-wrap">
+                                    <table class="nota-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th class="col-menu-icon" aria-label="Ações"></th>
+                                                <th>Produto</th>
+                                                <th>Cód.(SKU)</th>
+                                                <th>Quantidade</th>
+                                                <th>Transportadora</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="notaItemsBody"></tbody>
+                                    </table>
+
+                                    <!-- MENU CONTEXTUAL DO ITEM (Páginas 12, 14, 16) -->
+                                    <div id="notaItemMenu" class="nota-context-menu" role="menu" hidden>
+                                        <button type="button" class="context-menu-item" data-nota-action="separar" role="menuitem">
+                                            <span aria-hidden="true">&#128230;</span>
+                                            <span>Separar pedido</span>
+                                        </button>
+                                        <button type="button" class="context-menu-item" data-nota-action="volumes" role="menuitem">
+                                            <span aria-hidden="true">&#128260;</span>
+                                            <span>Atualizar volumes</span>
+                                        </button>
+                                        <button type="button" class="context-menu-item" data-nota-action="remover" role="menuitem">
+                                            <span aria-hidden="true">&#128465;&#65039;</span>
+                                            <span>Remover da separação</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- CAIXA DE CONFIRMAÇÃO DE REMOÇÃO (Página 13) -->
+                                <div id="notaConfirmRemoveBox" class="nota-floating-dialog" role="dialog" aria-labelledby="removeDialogTitle" hidden>
+                                    <h3 id="removeDialogTitle">Confirmação</h3>
+                                    <p>Você confirma a remoção do item selecionado da separação?</p>
+                                    <div class="nota-dialog-actions">
+                                        <button type="button" id="confirmRemoveItemBtn" class="btn-nota-confirm">confirmar</button>
+                                        <button type="button" data-close-nota-dialog class="btn-nota-cancel">cancelar <sup>ESC</sup></button>
+                                    </div>
+                                </div>
+
+                                <!-- CAIXA DE ATUALIZAR VOLUMES (Página 15) -->
+                                <div id="notaVolumesBox" class="nota-floating-dialog" role="dialog" aria-labelledby="volumesDialogTitle" hidden>
+                                    <h3 id="volumesDialogTitle">Número de volumes</h3>
+                                    <input type="number" id="notaVolumesInput" class="volumes-pill-input" min="1" max="999" placeholder="Informar volumes...">
+                                    <div class="nota-dialog-actions">
+                                        <button type="button" id="confirmVolumesBtn" class="btn-nota-confirm">confirmar</button>
+                                        <button type="button" data-close-nota-dialog class="btn-nota-cancel">cancelar <sup>ESC</sup></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==========================================
+                     MÓDULOS OPERACIONAIS INTEGRADOS: VENDAS, EXPEDIÇÃO, SUPORTE
+                     ========================================== -->
+                <section id="view-vendas" class="view-section" hidden>
+                    <header class="module-header-bar">
+                        <div>
+                            <h1 class="section-caps-title">VENDAS E PEDIDOS</h1>
+                            <p class="local-lead">Registre novas vendas que alimentam automaticamente a fila de Separação e o estoque.</p>
+                        </div>
+                    </header>
+
+                    <div class="ops-split-grid">
+                        <form id="newSaleForm" class="dark-panel-box">
+                            <h2 class="panel-blue-heading">Nova Venda / Nota</h2>
+                            <div class="ops-field">
+                                <label for="saleRecipient">Destinatário / Cliente</label>
+                                <input type="text" id="saleRecipient" placeholder="Ex: Havan.SA ou Magazine Luiza" required>
+                            </div>
+                            <div class="ops-field">
+                                <label for="saleProductSelect">Produto em Estoque</label>
+                                <select id="saleProductSelect" required></select>
+                            </div>
+                            <div class="ops-row-2">
+                                <div class="ops-field">
+                                    <label for="saleQty">Quantidade</label>
+                                    <input type="number" id="saleQty" min="1" value="2" required>
+                                </div>
+                                <div class="ops-field">
+                                    <label for="saleCarrier">Transportadora</label>
+                                    <select id="saleCarrier">
+                                        <option value="Correio">Correio</option>
+                                        <option value="Jadlog">Jadlog</option>
+                                        <option value="Azul Cargo">Azul Cargo</option>
+                                        <option value="Frota Própria">Frota Própria</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-outline-blue btn-full">GERAR NOTA PARA SEPARAÇÃO</button>
+                        </form>
+
+                        <div class="dark-panel-box">
+                            <h2 class="panel-blue-heading">Pedidos Emitidos Recentemente</h2>
+                            <div class="table-responsive">
+                                <table class="dark-grid-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nota</th>
+                                            <th>Cliente</th>
+                                            <th>SKU</th>
+                                            <th>Qtd.</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="salesHistoryBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="view-expedicao" class="view-section" hidden>
+                    <h1 class="section-caps-title">EXPEDIÇÃO E DESPACHO</h1>
+                    <p class="local-lead">Conferência de volumes separados e liberação para coleta das transportadoras.</p>
+
+                    <div class="dark-panel-box">
+                        <div class="table-responsive">
+                            <table class="dark-grid-table">
+                                <thead>
+                                    <tr>
+                                        <th>N° Nota</th>
+                                        <th>Destinatário</th>
+                                        <th>Volumes</th>
+                                        <th>Transportadora</th>
+                                        <th>Estágio</th>
+                                        <th>Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expedicaoTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="view-suporte" class="view-section" hidden>
+                    <h1 class="section-caps-title">SUPORTE OPERACIONAL</h1>
+                    <p class="local-lead">Precisa de auxílio com divergência de estoque, coletor de código de barras ou acesso? Abra um chamado interno.</p>
+
+                    <div class="ops-split-grid">
+                        <form id="supportForm" class="dark-panel-box">
+                            <h2 class="panel-blue-heading">Solicitar Ajuda</h2>
+                            <div class="ops-field">
+                                <label for="supportTopic"> Setor / Assunto</label>
+                                <select id="supportTopic">
+                                    <option value="Cadastro / Divergência de SKU">Cadastro / Divergência de SKU</option>
+                                    <option value="Separação / Endereçamento">Separação / Endereçamento</option>
+                                    <option value="Expedição / Transportadora">Expedição / Transportadora</option>
+                                    <option value="Permissões de Usuário">Permissões de Usuário</option>
+                                </select>
+                            </div>
+                            <div class="ops-field">
+                                <label for="supportMessage">Descrição da ocorrência</label>
+                                <textarea id="supportMessage" rows="4" placeholder="Descreva o SKU, número da nota ou dúvida..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn-outline-blue btn-full">ENVIAR CHAMADO</button>
+                        </form>
+
+                        <div class="dark-panel-box">
+                            <h2 class="panel-blue-heading">Chamados Registrados</h2>
+                            <ul id="supportTicketsList" class="tickets-list"></ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==========================================
+                     PÁGINAS 18 A 25: MÓDULO CONFIGURAÇÕES
+                     ========================================== -->
+                <section id="view-configuracoes" class="view-section" hidden>
+                    <!-- SUB-VIEW 1: PAINEL DE CONFIGURAÇÕES (Página 18) -->
+                    <div id="cfgSubHome">
+                        <header class="cfg-main-title-wrap">
+                            <h1 class="cfg-main-title">Configurações</h1>
+                            <span class="cfg-gears-icon" aria-hidden="true">
+                                <svg viewBox="0 0 64 56" width="64" height="56" fill="none">
+                                    <circle cx="28" cy="13" r="6" stroke="#1558a6" stroke-width="4"/>
+                                    <path d="M28 3v4M28 19v4M18 13h4M34 13h4M21 6l3 3M32 17l3 3M35 6l-3 3M24 17l-3 3" stroke="#1558a6" stroke-width="3" stroke-linecap="round"/>
+                                    <circle cx="46" cy="30" r="7" stroke="#2d7ff9" stroke-width="4.5"/>
+                                    <path d="M46 18v4M46 38v4M34 30h4M54 30h4M37.5 21.5l3 3M51.5 35.5l3 3M54.5 21.5l-3 3M40.5 35.5l-3 3" stroke="#2d7ff9" stroke-width="3.5" stroke-linecap="round"/>
+                                    <circle cx="22" cy="40" r="6.5" stroke="#70b5f9" stroke-width="4.2"/>
+                                    <path d="M22 29v4M22 47v4M11 40h4M29 40h4M14 32l3 3M27 45l3 3M30 32l-3 3M17 45l-3 3" stroke="#70b5f9" stroke-width="3.2" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                        </header>
+
+                        <div class="cfg-card">
+                            <div class="cfg-card-top">
+                                <div class="cfg-theme-row">
+                                    <span class="cfg-bold-label">Tema:(Claro/Escuro)</span>
+                                    <button type="button" id="themeSwitchBtn" class="theme-switch" role="switch" aria-checked="true" aria-label="Alternar tema claro ou escuro">
+                                        <span class="theme-switch-knob"></span>
+                                    </button>
+                                </div>
+
+                                <h2 class="cfg-bold-label">Meu perfil:</h2>
+
+                                <div class="cfg-profile-line">
+                                    <span class="cfg-bold-label">Nome: <span id="cfgProfileName">Exemplo</span></span>
+                                    <button type="button" id="btnChangeOwnName" class="btn-outline-blue">ALTERAR</button>
+                                </div>
+
+                                <div class="cfg-profile-line">
+                                    <span class="cfg-bold-label">Senha: <span id="cfgProfilePassMask">Exemplo</span></span>
+                                    <button type="button" id="btnChangeOwnPass" class="btn-outline-blue">ALTERAR</button>
+                                </div>
+                            </div>
+
+                            <hr class="cfg-blue-divider">
+
+                            <div class="cfg-card-bottom">
+                                <h2 class="cfg-bold-label">Configurações avançadas(Apenas Gerente)</h2>
+
+                                <div id="cfgManagerLinks" class="cfg-advanced-links">
+                                    <button type="button" class="cfg-arrow-link" data-cfg-open="users">
+                                        <span>Gerenciar usuários</span>
+                                        <span class="blue-arrow" aria-hidden="true">&#10148;</span>
+                                    </button>
+                                    <button type="button" class="cfg-arrow-link" data-cfg-open="history">
+                                        <span>Histórico de atividades</span>
+                                        <span class="blue-arrow" aria-hidden="true">&#10148;</span>
+                                    </button>
+                                    <button type="button" class="cfg-arrow-link" data-cfg-open="categories">
+                                        <span>Gerenciar categorias/tags</span>
+                                        <span class="blue-arrow" aria-hidden="true">&#10148;</span>
+                                    </button>
+                                </div>
+
+                                <p id="cfgRestrictedNotice" class="cfg-restricted-msg" hidden>
+                                    Seu cargo atual (<strong id="cfgRestrictedRole">Assistente</strong>) possui acesso somente às preferências pessoais. Faça login como <strong>Gerente</strong> para gerenciar usuários, histórico e categorias.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW 2: GERENCIAR USUÁRIOS (Páginas 19 & 21) -->
+                    <div id="cfgSubUsers" hidden>
+                        <header class="cfg-sub-header">
+                            <div class="cfg-sub-title-group">
+                                <button type="button" class="btn-back-pill" data-cfg-back="home"><span class="blue-lt">&lt;</span> Voltar</button>
+                                <h1>Gerenciar Usuários</h1>
+                            </div>
+
+                            <!-- POPOVER DE CONFIRMAÇÃO DE REMOÇÃO DE USUÁRIO (Página 21) -->
+                            <div id="userDeleteConfirmBox" class="top-confirm-popover" role="alertdialog" aria-labelledby="usrDelTitle" hidden>
+                                <button type="button" class="popover-x" data-close-popover="userDeleteConfirmBox" aria-label="Fechar">&times;</button>
+                                <h3 id="usrDelTitle">Confirmação</h3>
+                                <p>Você confirma a remoção do usuário selecionado?</p>
+                                <div class="popover-pill-btns">
+                                    <button type="button" id="confirmDeleteUsersBtn" class="pill-btn-green">confirmar</button>
+                                    <button type="button" class="pill-btn-red" data-close-popover="userDeleteConfirmBox">cancelar</button>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="cfg-action-bar">
+                            <button type="button" id="btnGoAddUser" class="btn-outline-blue">ADICIONAR</button>
+                            <button type="button" id="btnAskDeleteUser" class="btn-outline-blue">EXCLUIR</button>
+                        </div>
+
+                        <div class="cfg-bordered-box with-rail">
+                            <div class="cfg-table-scroll">
+                                <table class="cfg-admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-check" aria-label="Selecionar"></th>
+                                            <th>Nome</th>
+                                            <th>Email</th>
+                                            <th>Cargo</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="usersAdminTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW 3: ADICIONAR USUÁRIO (Página 20) -->
+                    <div id="cfgSubUserAdd" hidden>
+                        <header class="cfg-sub-header">
+                            <div class="cfg-sub-title-group">
+                                <button type="button" class="btn-back-pill" data-cfg-back="users"><span class="blue-lt">&lt;</span> Voltar</button>
+                                <h1>Adicionar usuário</h1>
+                            </div>
+
+                            <!-- POPOVER DE CONFIRMAÇÃO DE ADIÇÃO DE USUÁRIO (Página 20) -->
+                            <div id="userAddConfirmBox" class="top-confirm-popover" role="alertdialog" aria-labelledby="usrAddTitle" hidden>
+                                <button type="button" class="popover-x" data-close-popover="userAddConfirmBox" aria-label="Fechar">&times;</button>
+                                <h3 id="usrAddTitle">Confirmação</h3>
+                                <p id="userAddConfirmText">Você deseja adicionar o usuário (Nome inserido)?</p>
+                                <div class="popover-pill-btns">
+                                    <button type="button" id="confirmAddUserBtn" class="pill-btn-green">Adicionar</button>
+                                    <button type="button" class="pill-btn-red" data-close-popover="userAddConfirmBox">cancelar</button>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="cfg-action-bar">
+                            <button type="button" id="btnTriggerAddUser" class="btn-outline-blue">ADICIONAR</button>
+                        </div>
+
+                        <form id="addUserForm" class="cfg-bordered-box cfg-user-form" novalidate>
+                            <p id="addUserError" class="login-alert" role="alert" hidden></p>
+
+                            <div class="user-form-row">
+                                <label for="newUserName">Nome</label>
+                                <div class="dark-icon-input">
+                                    <span class="white-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>
+                                    </span>
+                                    <input type="text" id="newUserName" placeholder="Digite o nome" required>
+                                </div>
+                            </div>
+
+                            <div class="user-form-row">
+                                <label for="newUserEmail">E-mail</label>
+                                <div class="dark-icon-input">
+                                    <span class="white-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                                    </span>
+                                    <input type="email" id="newUserEmail" placeholder="Digite o E-mail" required>
+                                </div>
+                            </div>
+
+                            <div class="user-form-row">
+                                <label for="newUserPhone">Telefone</label>
+                                <div class="dark-icon-input">
+                                    <span class="white-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                                    </span>
+                                    <input type="tel" id="newUserPhone" placeholder="Digite o telefone">
+                                    <select id="newUserRole" class="inline-role-select" aria-label="Cargo do usuário">
+                                        <option value="Estoquista">Estoquista</option>
+                                        <option value="Assistente">Assistente</option>
+                                        <option value="Gerente">Gerente</option>
+                                        <option value="Supervisor">Supervisor</option>
+                                        <option value="Vendedor">Vendedor</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="user-form-row">
+                                <label for="newUserPass">Senha</label>
+                                <div class="dark-icon-input">
+                                    <span class="white-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm3 11c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+                                    </span>
+                                    <input type="password" id="newUserPass" placeholder="Digite a senha" required>
+                                    <button type="button" class="eye-btn" data-toggle-pass="newUserPass" aria-label="Mostrar senha">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="user-form-row">
+                                <label for="newUserPassConfirm">Confirmar senha</label>
+                                <div class="dark-icon-input">
+                                    <span class="white-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm3 11c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+                                    </span>
+                                    <input type="password" id="newUserPassConfirm" placeholder="Confirme a senha" required>
+                                    <button type="button" class="eye-btn" data-toggle-pass="newUserPassConfirm" aria-label="Mostrar confirmação de senha">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- SUB-VIEW 4: HISTÓRICO DE ATIVIDADES (Página 22) -->
+                    <div id="cfgSubHistory" hidden>
+                        <div class="cfg-stack-header">
+                            <button type="button" class="btn-back-pill" data-cfg-back="home"><span class="blue-lt">&lt;</span> Voltar</button>
+                            <h1>Histórico de atividades</h1>
+                        </div>
+
+                        <div class="cfg-bordered-box with-rail">
+                            <div class="cfg-table-scroll">
+                                <table class="cfg-admin-table centered-cols">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Cargo</th>
+                                            <th>Logou</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="activityHistoryBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW 5: GERENCIAR CATEGORIAS (Páginas 23 & 24) -->
+                    <div id="cfgSubCategories" hidden>
+                        <header class="cfg-sub-header">
+                            <div class="cfg-sub-title-group">
+                                <button type="button" class="btn-back-pill" data-cfg-back="home"><span class="blue-lt">&lt;</span> Voltar</button>
+                                <h1>Gerenciar categorias</h1>
+                            </div>
+
+                            <!-- POPOVER DE CONFIRMAÇÃO DE REMOÇÃO DE CATEGORIA (Página 24) -->
+                            <div id="catDeleteConfirmBox" class="top-confirm-popover" role="alertdialog" aria-labelledby="catDelTitle" hidden>
+                                <button type="button" class="popover-x" data-close-popover="catDeleteConfirmBox" aria-label="Fechar">&times;</button>
+                                <h3 id="catDelTitle">Confirmação</h3>
+                                <p>Você confirma a remoção da categoria selecionada?</p>
+                                <div class="popover-pill-btns">
+                                    <button type="button" id="confirmDeleteCatsBtn" class="pill-btn-green">confirmar</button>
+                                    <button type="button" class="pill-btn-red" data-close-popover="catDeleteConfirmBox">cancelar</button>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="cfg-action-bar">
+                            <button type="button" id="btnGoAddCategory" class="btn-outline-blue">ADICIONAR</button>
+                            <button type="button" id="btnAskDeleteCategory" class="btn-outline-blue">EXCLUIR</button>
+                        </div>
+
+                        <div class="cfg-bordered-box with-rail">
+                            <div class="cfg-table-scroll">
+                                <table class="cfg-admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th colspan="2" class="cat-header-cell">
+                                                <svg viewBox="0 0 24 24" width="24" height="24" fill="#1d80e8" aria-hidden="true">
+                                                    <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/>
+                                                </svg>
+                                                <span>Categorias/Tags</span>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="categoriesTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW 6: ADICIONAR CATEGORIA (Página 25) -->
+                    <div id="cfgSubCategoryAdd" hidden>
+                        <header class="cfg-sub-header">
+                            <div class="cfg-sub-title-group">
+                                <button type="button" class="btn-back-pill" data-cfg-back="categories"><span class="blue-lt">&lt;</span> Voltar</button>
+                                <h1>Adicionar categoria</h1>
+                            </div>
+
+                            <!-- POPOVER DE CONFIRMAÇÃO DE ADIÇÃO DE CATEGORIA (Página 25) -->
+                            <div id="catAddConfirmBox" class="top-confirm-popover" role="alertdialog" aria-labelledby="catAddTitle" hidden>
+                                <button type="button" class="popover-x" data-close-popover="catAddConfirmBox" aria-label="Fechar">&times;</button>
+                                <h3 id="catAddTitle">Confirmação</h3>
+                                <p>Você deseja adicionar as categorias selecionadas?</p>
+                                <div class="popover-pill-btns">
+                                    <button type="button" id="confirmAddCatsBtn" class="pill-btn-green">Adicionar</button>
+                                    <button type="button" class="pill-btn-red" data-close-popover="catAddConfirmBox">cancelar</button>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="cfg-action-bar">
+                            <button type="button" id="btnTriggerAddCategories" class="btn-outline-blue">SALVAR SELECIONADAS</button>
+                        </div>
+
+                        <div class="cfg-bordered-box with-rail">
+                            <div class="cat-batch-list">
+                                <div class="cat-batch-slot">
+                                    <label for="batchCat1" class="batch-cat-title">Nome da categoria</label>
+                                    <div class="batch-cat-controls">
+                                        <div class="dark-icon-input">
+                                            <span class="white-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+                                            </span>
+                                            <input type="text" id="batchCat1" class="batch-cat-input" placeholder="Digite a categoria">
+                                        </div>
+                                        <label class="custom-check-box lg" aria-label="Selecionar categoria 1">
+                                            <input type="checkbox" class="batch-cat-check" data-slot="0" checked>
+                                            <span class="checkmark-visual"></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="cat-batch-slot">
+                                    <label for="batchCat2" class="batch-cat-title">Nome da categoria</label>
+                                    <div class="batch-cat-controls">
+                                        <div class="dark-icon-input">
+                                            <span class="white-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+                                            </span>
+                                            <input type="text" id="batchCat2" class="batch-cat-input" placeholder="Digite a categoria">
+                                        </div>
+                                        <label class="custom-check-box lg" aria-label="Selecionar categoria 2">
+                                            <input type="checkbox" class="batch-cat-check" data-slot="1">
+                                            <span class="checkmark-visual"></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="cat-batch-slot">
+                                    <label for="batchCat3" class="batch-cat-title">Nome da categoria</label>
+                                    <div class="batch-cat-controls">
+                                        <div class="dark-icon-input">
+                                            <span class="white-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+                                            </span>
+                                            <input type="text" id="batchCat3" class="batch-cat-input" placeholder="Digite a categoria">
+                                        </div>
+                                        <label class="custom-check-box lg" aria-label="Selecionar categoria 3">
+                                            <input type="checkbox" class="batch-cat-check" data-slot="2">
+                                            <span class="checkmark-visual"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="visual-scroll-rail" aria-hidden="true">
+                                <span class="visual-scroll-thumb"></span>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </main>
-
-            <footer class="rodape">
-                <p>StockControl Tech - Controle de Estoque | Turma TIIN 2026/1 N1</p>
-            </footer>
         </div>
     </div>
 
-    <script src="utils.js"></script>
+    <!-- ==========================================
+         PÁGINA 6: MODAL "StockControl - Excluir Produto"
+         ========================================== -->
+    <div id="deleteProductModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delProdTitle" hidden>
+        <div class="del-modal-window">
+            <header class="del-modal-topbar">
+                <span class="del-modal-window-title">StockControl - Excluir Produto</span>
+                <button type="button" id="closeDeleteModalX" class="del-modal-red-x" aria-label="Fechar janela">X</button>
+            </header>
+
+            <div class="del-modal-white-body">
+                <div class="del-modal-headline">
+                    <span class="del-trash-svg" aria-hidden="true">
+                        <svg viewBox="0 0 36 44" width="38" height="44" fill="none" stroke="#1e2235" stroke-width="1.6">
+                            <ellipse cx="18" cy="7" rx="13" ry="3.5"/>
+                            <path d="M13 4.2c0-1.5 2.2-2.5 5-2.5s5 1 5 2.5"/>
+                            <path d="M6 8.5l2 30c.2 2 2.2 3.5 4.5 3.5h11c2.3 0 4.3-1.5 4.5-3.5l2-30"/>
+                            <line x1="11" y1="14" x2="12" y2="36"/>
+                            <line x1="15.5" y1="14" x2="16" y2="36"/>
+                            <line x1="20.5" y1="14" x2="20" y2="36"/>
+                            <line x1="25" y1="14" x2="24" y2="36"/>
+                        </svg>
+                    </span>
+                    <h2 id="delProdTitle">Tem certeza de que deseja excluir o Produto do Estoque?</h2>
+                </div>
+
+                <p class="del-modal-warning">
+                    Obs: Apos clicar em &ldquo;Sim&rdquo; todo progresso será perdido, exclua com consideração total!
+                </p>
+
+                <div class="del-modal-buttons">
+                    <button type="button" id="confirmDeleteProductBtn" class="del-choice-btn">Sim</button>
+                    <button type="button" id="cancelDeleteProductBtn" class="del-choice-btn">Não</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL AUXILIAR LEVE (Perfil / Imagens do Produto / Recuperação de Senha) -->
+    <div id="utilityModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="utilityModalTitle" hidden>
+        <div class="utility-modal-card">
+            <header class="utility-modal-header">
+                <h2 id="utilityModalTitle">Alterar dados</h2>
+                <button type="button" id="closeUtilityModalBtn" class="popover-x" aria-label="Fechar">&times;</button>
+            </header>
+            <form id="utilityModalForm" class="utility-modal-body">
+                <div id="utilityModalContent"></div>
+                <footer class="utility-modal-footer">
+                    <button type="submit" class="btn-entrar">Confirmar</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
