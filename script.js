@@ -1183,6 +1183,13 @@
         $("#notaNumber").textContent = order.numeroNota;
         $("#notaDate").textContent = order.dataEmissao;
 
+        const checkedCount = order.items.filter((it) => it.conferido).length;
+        const scanProg = $("#notaScanProgress");
+        if (scanProg) {
+            scanProg.textContent = checkedCount + "/" + order.items.length + " conferidos";
+            scanProg.classList.toggle("done", order.items.length > 0 && checkedCount === order.items.length);
+        }
+
         const tbody = $("#notaItemsBody");
         if (!order.items.length) {
             tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;">Todos os itens foram removidos desta separação.</td></tr>`;
@@ -1196,7 +1203,7 @@
                     <td class="col-menu-icon">
                         <button type="button" class="item-menu-trigger" data-item-menu="${item.id}" aria-label="Ações do item">&#9776;</button>
                     </td>
-                    <td>${escapeHtml(item.produto)}</td>
+                    <td>${escapeHtml(item.produto)} ${item.conferido ? '<span class="scan-status-pill done" style="margin-left:6px;">&#10003; Conferido</span>' : ""}</td>
                     <td>${escapeHtml(item.sku)}</td>
                     <td>${Number(item.quantidade)} Un${order.volumes > 1 ? ` (${order.volumes} vol.)` : ""}</td>
                     <td>${escapeHtml(item.transportadora || order.transportadora)}</td>
@@ -2130,6 +2137,31 @@
 
         // Sub-tela Dados da Nota (Páginas 11 a 17)
         $("#btnBackFromNota").addEventListener("click", renderSeparacao);
+        $("#notaScanInput").addEventListener("keydown", (e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const code = e.target.value.trim().toLowerCase();
+            if (!code) return;
+            const order = state.orders.find((o) => o.id === selectedOrderId);
+            if (!order) return;
+            const matchedItem = order.items.find((it) => {
+                const prod = state.products.find((p) => p.sku === it.sku);
+                return (
+                    it.sku.toLowerCase() === code ||
+                    (prod && prod.codBarras.toLowerCase() === code) ||
+                    (prod && prod.codBarrasAlt && prod.codBarrasAlt.toLowerCase() === code)
+                );
+            });
+            if (!matchedItem) {
+                showToast("SKU ou código de barras não pertence a esta nota.");
+                return;
+            }
+            matchedItem.conferido = true;
+            e.target.value = "";
+            saveState();
+            renderOrderDetail();
+            showToast("Item " + matchedItem.sku + " conferido na bipagem!");
+        });
         $("#confirmVolumesBtn").addEventListener("click", confirmUpdateVolumes);
         $("#confirmRemoveItemBtn").addEventListener("click", confirmRemoveItemFromSeparation);
 
