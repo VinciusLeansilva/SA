@@ -2462,6 +2462,54 @@
         });
         $("#confirmAddUserBtn").addEventListener("click", confirmAddUser);
 
+        // Backup JSON e Restauração Padrão
+        $("#btnExportBackupJson").addEventListener("click", () => {
+            const payload = JSON.stringify(state, null, 2);
+            const blob = new Blob([payload], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "stockcontrol-backup.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Backup JSON exportado com sucesso.");
+        });
+
+        $("#inputImportBackupJson").addEventListener("change", (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const imported = JSON.parse(String(reader.result || "{}"));
+                    if (!Array.isArray(imported.products) || !Array.isArray(imported.users)) {
+                        showToast("Arquivo de backup inválido.");
+                        return;
+                    }
+                    state = { ...createInitialState(), ...imported, currentUser: state.currentUser };
+                    saveState();
+                    applyTheme(state.theme);
+                    showToast("Backup importado com sucesso!");
+                } catch {
+                    showToast("Erro ao ler o arquivo JSON.");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = "";
+        });
+
+        $("#btnResetFactoryData").addEventListener("click", () => {
+            const logged = state.currentUser;
+            state = createInitialState();
+            state.currentUser = logged;
+            saveState();
+            applyTheme(state.theme);
+            renderConfigHome();
+            showToast("Dados restaurados para o padrão inicial.");
+        });
+
         // Gerenciar Categorias (Páginas 23 a 25)
         $("#btnGoAddCategory").addEventListener("click", () => openConfigSubView("categoryAdd"));
         $("#btnAskDeleteCategory").addEventListener("click", askDeleteSelectedCategories);
