@@ -1065,6 +1065,56 @@ html[data-theme="light"] .topbar-cmd-trigger {
     overflow-x: auto;
 }
 
+.movements-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 6px 8px 12px;
+    border-bottom: 1px solid #eceff3;
+}
+
+.mov-filter-group,
+.mov-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mov-filter-pill {
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    background-color: #f1f5f9;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mov-filter-pill.active,
+.mov-filter-pill:hover {
+    background-color: #0b6ef3;
+    color: #ffffff;
+}
+
+.mov-action-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    background-color: #ffffff;
+}
+
+.mov-action-btn.primary {
+    background-color: #0b6ef3;
+    border-color: #0b6ef3;
+    color: #ffffff;
+}
+
 .movements-table {
     width: 100%;
     border-collapse: collapse;
