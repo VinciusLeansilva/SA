@@ -1356,10 +1356,32 @@
             .join("");
     }
 
+    function evaluatePasswordStrength(pass) {
+        const val = String(pass || "");
+        if (!val) return { level: "", label: "Força da senha" };
+        let score = 0;
+        if (val.length >= 6) score += 1;
+        if (/[A-Z]/i.test(val) && /\d/.test(val)) score += 1;
+        if (val.length >= 9 || /[^A-Za-z0-9]/.test(val)) score += 1;
+        if (score <= 1) return { level: "weak", label: "Fraca" };
+        if (score === 2) return { level: "medium", label: "Boa" };
+        return { level: "strong", label: "Forte" };
+    }
+
+    function updatePasswordMeter(val) {
+        const bar = $("#passStrengthBar");
+        const txt = $("#passStrengthText");
+        if (!bar || !txt) return;
+        const { level, label } = evaluatePasswordStrength(val);
+        bar.className = "pass-strength-bar" + (level ? " " + level : "");
+        txt.textContent = label;
+    }
+
     function resetAddUserForm() {
         $("#addUserForm").reset();
         $("#addUserError").hidden = true;
         pendingNewUser = null;
+        updatePasswordMeter("");
     }
 
     function validateAndAskAddUser() {
@@ -1901,6 +1923,7 @@
         $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
         $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
         $("#btnTriggerAddUser").addEventListener("click", validateAndAskAddUser);
+        $("#newUserPass").addEventListener("input", (e) => updatePasswordMeter(e.target.value));
         $("#addUserForm").addEventListener("submit", (e) => {
             e.preventDefault();
             validateAndAskAddUser();
