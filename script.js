@@ -1554,7 +1554,13 @@
                     </td>
                     <td class="left-align">${escapeHtml(u.nome)}</td>
                     <td>${escapeHtml(u.email)}</td>
-                    <td>${escapeHtml(u.cargo)}</td>
+                    <td>
+                        <select class="inline-role-select" data-edit-user-role="${u.id}" aria-label="Alterar cargo de ${escapeHtml(u.nome)}">
+                            ${["Estoquista", "Assistente", "Gerente", "Supervisor", "Vendedor"]
+                                .map((c) => '<option value="' + c + '"' + (u.cargo === c ? " selected" : "") + ">" + c + "</option>")
+                                .join("")}
+                        </select>
+                    </td>
                 </tr>
             `
             )
@@ -2429,6 +2435,19 @@
 
         // Gerenciar Usuários (Páginas 19 a 21)
         $("#userFilterInput").addEventListener("input", (e) => renderUsersAdminTable(e.target.value));
+        $("#usersAdminTableBody").addEventListener("change", (e) => {
+            const roleSel = e.target.closest("[data-edit-user-role]");
+            if (!roleSel) return;
+            const usr = state.users.find((u) => u.id === roleSel.dataset.editUserRole);
+            if (!usr) return;
+            usr.cargo = roleSel.value;
+            if (state.currentUser && state.currentUser.id === usr.id) {
+                state.currentUser.cargo = usr.cargo;
+                syncAuthUI();
+            }
+            saveState();
+            showToast("Cargo de " + usr.nome + " alterado para " + usr.cargo + ".");
+        });
         $("#btnGoAddUser").addEventListener("click", () => openConfigSubView("userAdd"));
         $("#btnAskDeleteUser").addEventListener("click", askDeleteSelectedUsers);
         $("#confirmDeleteUsersBtn").addEventListener("click", confirmDeleteUsers);
