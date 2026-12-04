@@ -1113,6 +1113,26 @@
         </div>
     </div>
 
+    <!-- COMMAND PALETTE (Navegação Rápida Ctrl+K) -->
+    <div id="cmdPaletteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Paleta de comandos rápidos" hidden>
+        <div class="cmd-palette-card">
+            <div class="cmd-palette-input-row">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round"/>
+                </svg>
+                <input type="search" id="cmdPaletteInput" placeholder="Ir para tela, buscar SKU (W11225557) ou nota (#1351)..." autocomplete="off">
+                <button type="button" id="closeCmdPaletteBtn" class="cmd-esc-badge">ESC</button>
+            </div>
+            <ul id="cmdPaletteList" class="cmd-palette-list" role="listbox"></ul>
+            <footer class="cmd-palette-footer">
+                <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> navegar</span>
+                <span><kbd>Enter</kbd> abrir</span>
+                <span><kbd>Alt+1..6</kbd> atalhos de módulos</span>
+            </footer>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
