@@ -2366,6 +2366,31 @@ html[data-theme="light"] .btn-outline-blue:hover {
     font-size: 1.7rem;
 }
 
+.cfg-backup-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-subtle);
+    width: 100%;
+}
+
+.cfg-file-label {
+    cursor: pointer;
+    display: inline-block;
+}
+
+.btn-outline-blue.danger-outline {
+    border-color: #ef4444;
+    color: #f87171;
+}
+
+.btn-outline-blue.danger-outline:hover {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #ffffff;
+}
+
 .cfg-restricted-msg {
     padding: 14px 16px;
     border-radius: 8px;
