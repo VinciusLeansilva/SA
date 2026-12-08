@@ -8,12 +8,12 @@
 </head>
 <body>
 
-  <div id="aviso-sistema" class="oculto">Mensagem</div>
+  <div id="aviso-sistema" class="oculto" role="status" aria-live="polite">Mensagem</div>
 
   <section id="tela-login">
     <div class="login-container">
       <div style="text-align: center;">
-        <svg width="260" height="190" viewBox="0 0 360 265" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
+        <svg width="260" height="190" viewBox="0 0 360 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StockControl - Controle Inteligente de Estoque" style="max-width: 100%; height: auto;">
           <path d="M180 18 L252 60 L252 138 L245 142 L245 64 L180 26 L115 64 L115 136 L172 169 L168 175 L108 140 L108 60 Z" fill="#0d6efd" />
           <rect x="118" y="88" width="72" height="5" fill="#0d6efd" />
           <rect x="118" y="124" width="72" height="5" fill="#0d6efd" />
@@ -59,15 +59,15 @@
         <div class="login-grupo">
           <label for="input-email">Email</label>
           <div class="login-input-box">
-            <input id="input-email" type="email" required placeholder="Digite seu email" />
+            <input id="input-email" type="email" required autocomplete="username" placeholder="Digite seu email" oninput="limparErroLogin()" />
           </div>
         </div>
 
         <div class="login-grupo">
           <label for="input-senha">Senha</label>
           <div class="login-input-box">
-            <input id="input-senha" type="password" required placeholder="Digite sua senha" />
-            <button type="button" onclick="mostrarOcultarSenha(this)" style="background:none; border:none; color:#bbbbbb; cursor:pointer; padding:4px 6px; font-size:12px;">
+            <input id="input-senha" type="password" required autocomplete="current-password" placeholder="Digite sua senha" oninput="limparErroLogin()" />
+            <button id="botao-mostrar-senha" type="button" aria-label="Mostrar ou ocultar a senha" onclick="mostrarOcultarSenha(this)" style="background:none; border:none; color:#bbbbbb; cursor:pointer; padding:4px 6px; font-size:12px;">
               Mostrar
             </button>
           </div>
@@ -83,22 +83,12 @@
           </button>
         </div>
 
+        <p id="login-erro" class="login-erro oculto" role="alert"></p>
+
         <button type="submit" class="btn-azul" style="width: 100%; padding: 11px;">
           Entrar
         </button>
       </form>
-
-      <div style="margin-top: 20px; border-top: 1px solid #444444; padding-top: 14px;">
-        <div style="font-size: 12px; color: #999999; margin-bottom: 8px; text-align: center;">Acesso rápido</div>
-        <div style="display: flex; gap: 8px;">
-          <button type="button" class="btn-cinza" style="flex: 1; font-size: 12px;" onclick="acessoRapido('Gerente@gmail.com', '123')">
-            Gerente
-          </button>
-          <button type="button" class="btn-cinza" style="flex: 1; font-size: 12px;" onclick="acessoRapido('Assistente@gmail.com', '123')">
-            Assistente
-          </button>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -113,14 +103,14 @@
         Menu
       </button>
       <strong>StockControl</strong>
-      <span id="mobile-cargo">Gerente</span>
+      <button type="button" id="mobile-cargo" class="tag-cargo tag-cargo-mobile" onclick="abrirMenuUsuario()" title="Minha conta" aria-label="Abrir menu do usuário">Gerente</button>
     </div>
 
     <div id="app-principal">
       <aside id="sidebar" class="sidebar">
         <div>
           <div id="logo-sidebar" style="text-align: center; cursor: pointer;" onclick="abrirTela('dashboard')">
-            <svg width="165" height="122" viewBox="0 0 360 265" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
+            <svg width="165" height="122" viewBox="0 0 360 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StockControl - ir para o início" style="max-width: 100%; height: auto;">
               <path d="M180 18 L252 60 L252 138 L245 142 L245 64 L180 26 L115 64 L115 136 L172 169 L168 175 L108 140 L108 60 Z" fill="#0d6efd" />
               <rect x="118" y="88" width="72" height="5" fill="#0d6efd" />
               <rect x="118" y="124" width="72" height="5" fill="#0d6efd" />
@@ -160,7 +150,7 @@
             </svg>
           </div>
 
-          <button type="button" class="btn-recolher-menu" onclick="recolherSidebar()" title="Recolher/Expandir menu">
+          <button type="button" class="btn-recolher-menu" onclick="recolherSidebar()" title="Recolher/Expandir menu" aria-label="Recolher ou expandir o menu">
             <svg width="16" height="16" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24">
               <line x1="4" y1="6" x2="20" y2="6" />
               <line x1="4" y1="12" x2="20" y2="12" />
@@ -174,12 +164,12 @@
               <span class="texto-ocultavel">Início</span>
             </div>
 
-            <div id="nav-vendas" class="item-menu somente-gerente" onclick="abrirTela('vendas')">
+            <div id="nav-vendas" class="item-menu perm-vendas" onclick="abrirTela('vendas')">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               <span class="texto-ocultavel">Vendas</span>
             </div>
 
-            <div id="nav-cadastros" class="item-menu somente-gerente" onclick="abrirTela('cadastros')">
+            <div id="nav-cadastros" class="item-menu perm-cadastros" onclick="abrirTela('cadastros')">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
               <span class="texto-ocultavel">Cadastros</span>
             </div>
@@ -202,7 +192,7 @@
         </div>
 
         <div class="sidebar-rodape">
-          <div id="nav-configuracoes" class="item-menu somente-gerente" style="color: #3399ff;" onclick="abrirTela('configuracoes')">
+          <div id="nav-configuracoes" class="item-menu" style="color: #3399ff;" onclick="abrirTela('configuracoes')">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="texto-ocultavel">Configurações</span>
           </div>
@@ -221,7 +211,7 @@
   </div>
 
   <div id="modal-fundo" class="oculto" onclick="fecharModalSeClicarFora(event)">
-    <div id="modal-conteudo" class="modal-caixa"></div>
+    <div id="modal-conteudo" class="modal-caixa" role="dialog" aria-modal="true"></div>
   </div>
 
   <script src="script.js"></script>
