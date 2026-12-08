@@ -174,6 +174,7 @@ function obterPermissoesCargo(cargo) {
   return { vendas: false, cadastros: false, avancadoGerente: false };
 }
 
+// ===== DADOS: carregar/salvar o banco local =====
 function carregarBanco() {
   let dados = null;
   try {
@@ -638,6 +639,7 @@ function confirmarRedefinicaoSenha() {
   mostrarAviso("Senha redefinida com sucesso! Faça login com a nova senha.", "sucesso");
 }
 
+// ===== LOGIN: entrada, logout e recuperação de senha =====
 function fazerLogin(event) {
   event.preventDefault();
   limparErroLogin();
@@ -746,6 +748,7 @@ function alternarMenuMobile() {
   document.getElementById("sidebar").classList.toggle("aberta-mobile");
 }
 
+// ===== NAVEGAÇÃO: troca de telas e controle de permissões =====
 function abrirTela(nomeTela) {
   if (!banco.usuarioLogado) return;
 
@@ -829,6 +832,7 @@ function abrirEstoquePeloDashboard(apenasBaixo) {
   abrirTela("cadastros");
 }
 
+// ===== PÁGINA: Início (dashboard) =====
 function renderizarDashboard() {
   const totalProdutos = banco.produtos.length;
   const totalEstoque = banco.produtos.reduce((acc, p) => acc + Math.max(0, Number(p.estoque || 0)), 0);
@@ -934,6 +938,7 @@ function filtrarTabelaDashboard() {
   filtrarLinhas("#tabela-movimentacoes tbody tr.linha-filtravel", document.getElementById("busca-dash").value, "dash-sem-resultado");
 }
 
+// ===== PÁGINA: Cadastros (produtos e estoque) =====
 function renderizarCadastros() {
   let conteudoSub = "";
 
@@ -1442,6 +1447,7 @@ function confirmarExclusaoPedido(id, telaOrigem) {
   abrirTela(telaOrigem);
 }
 
+// ===== PÁGINA: Separação de pedidos =====
 function renderizarSeparacao() {
   const contar = (status) => banco.pedidos.filter((p) => p.statusSep === status).length;
   const emSep = contar("Em separação");
@@ -1550,6 +1556,7 @@ function abrirDadosNota(id) {
   abrirTela("dados-nota");
 }
 
+// ===== PÁGINA: Dados da nota (detalhe do pedido) =====
 function renderizarDadosNota() {
   const pedido = banco.pedidos.find((p) => p.id === pedidoSelecionadoId) || banco.pedidos[0];
 
@@ -1819,6 +1826,7 @@ function enviarParaExpedicao(id) {
   abrirTela("expedicao");
 }
 
+// ===== PÁGINA: Vendas =====
 function renderizarVendas() {
   const temProdutos = banco.produtos.length > 0;
   const temEstoque = banco.produtos.some((p) => quantidadeDisponivel(p) > 0);
@@ -1954,6 +1962,7 @@ function registrarVenda(event) {
   renderizarVendas();
 }
 
+// ===== PÁGINA: Expedição =====
 function renderizarExpedicao() {
   const pedidosExpedicao = banco.pedidos.filter((p) => p.enviadoExpedicao || p.statusSep === "Pronto para envio");
 
@@ -2036,6 +2045,7 @@ function marcarProntoEnvio(id) {
   renderizarExpedicao();
 }
 
+// ===== PÁGINA: Suporte =====
 function renderizarSuporte() {
   const linhas = banco.chamadosSuporte
     .map(
@@ -2123,6 +2133,7 @@ function enviarChamadoSuporte(event) {
   renderizarSuporte();
 }
 
+// ===== PÁGINA: Configurações (perfil e tema) =====
 function renderizarConfiguracoes() {
   const user = banco.usuarioLogado;
   const ehGerente = user.cargo === "Gerente";
@@ -2327,6 +2338,7 @@ function abrirMenuUsuario() {
   );
 }
 
+// ===== PÁGINA: Gerenciar usuários =====
 function renderizarGerenciarUsuarios() {
   const linhas = banco.usuarios
     .map((u) => {
@@ -2422,6 +2434,7 @@ function confirmarExcluirUsuario() {
   renderizarGerenciarUsuarios();
 }
 
+// ===== PÁGINA: Adicionar usuário =====
 function renderizarAdicionarUsuario() {
   document.getElementById("area-dinamica").innerHTML = `
     <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-usuarios')">&lt; Voltar</button>
@@ -2550,6 +2563,7 @@ function salvarNovoUsuario() {
   abrirTela("gerenciar-usuarios");
 }
 
+// ===== PÁGINA: Histórico de atividades =====
 function renderizarHistoricoAtividades() {
   const linhas = banco.historicoAtividades
     .map(
@@ -2586,6 +2600,7 @@ function renderizarHistoricoAtividades() {
   `;
 }
 
+// ===== PÁGINA: Gerenciar categorias =====
 function renderizarGerenciarCategorias() {
   const itens = banco.categorias
     .map(
@@ -2652,6 +2667,7 @@ function confirmarExcluirCategorias() {
   renderizarGerenciarCategorias();
 }
 
+// ===== PÁGINA: Adicionar categoria =====
 function renderizarAdicionarCategoria() {
   document.getElementById("area-dinamica").innerHTML = `
     <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-categorias')">&lt; Voltar</button>

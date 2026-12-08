@@ -10,6 +10,7 @@
 
   <div id="aviso-sistema" class="oculto" role="status" aria-live="polite">Mensagem</div>
 
+  <!-- TELA DE LOGIN -->
   <section id="tela-login">
     <div class="login-container">
       <div style="text-align: center;">
@@ -158,6 +159,7 @@
             </svg>
           </button>
 
+          <!-- MENU LATERAL: um item por página -->
           <nav>
             <div id="nav-dashboard" class="item-menu ativo" onclick="abrirTela('dashboard')">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -204,12 +206,14 @@
         </div>
       </aside>
 
+      <!-- ÁREA DAS PÁGINAS: o conteúdo é montado pelo script.js -->
       <main class="conteudo-principal">
         <div id="area-dinamica"></div>
       </main>
     </div>
   </div>
 
+  <!-- JANELA MODAL (pop-ups de confirmação e formulários) -->
   <div id="modal-fundo" class="oculto" onclick="fecharModalSeClicarFora(event)">
     <div id="modal-conteudo" class="modal-caixa" role="dialog" aria-modal="true"></div>
   </div>
