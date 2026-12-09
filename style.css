@@ -913,3 +913,12 @@ padding: 20px 16px;
 grid-template-columns: 1fr;
 }
 }
+/* ===== Classes de apoio usadas pelas páginas montadas no script.js ===== */
+.barra-titulo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.barra-titulo h1 { font-size: 22px; }
+.titulo-pagina { font-size: 22px; margin-bottom: 16px; }
+.titulo-caixa { font-size: 16px; margin-bottom: 12px; }
+.rotulo-pequeno { font-size: 12px; color: var(--texto-suave); }
+.linha-flex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.linha-perfil { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+.linha-categoria { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borda); cursor: pointer; }

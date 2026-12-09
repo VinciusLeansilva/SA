@@ -218,6 +218,379 @@
     <div id="modal-conteudo" class="modal-caixa" role="dialog" aria-modal="true"></div>
   </div>
 
+  <!-- ===== MODELOS DAS PÁGINAS E MODAIS =====
+       O script.js copia o modelo e troca {{campo}} (texto protegido) e {{{campo}}} (HTML pronto). -->
+
+  <!-- PÁGINA: Início (dashboard) -->
+  <template id="tpl-dashboard">
+    <div class="dash-topo">
+      <h1 style="font-size: 24px;">Bem-vindo, {{nome}}!</h1>
+      <div class="dash-busca-perfil">
+        <input id="busca-dash" type="text" class="campo" style="width: 240px;" placeholder="Pesquisar movimentações..." oninput="filtrarTabelaDashboard()" />
+        {{{botaoUsuario}}}
+      </div>
+    </div>
+    <div class="grid-cards-dash">{{{cards}}}</div>
+    <div class="caixa">
+      <h2 class="titulo-caixa">Movimentações Recentes</h2>
+      {{{tabela}}}
+      <p id="dash-sem-resultado" class="msg-vazia oculto">Nenhuma movimentação encontrada para a busca.</p>
+    </div>
+  </template>
+
+  <template id="tpl-card-dash">
+    <div class="card-branco-dash card-dash-clicavel linha-clicavel" tabindex="0" role="button" title="{{dica}}" onclick="abrirEstoquePeloDashboard({{baixo}})">
+      <div class="card-branco-topo" style="margin-bottom: 0;">
+        {{{icone}}}
+        <div>
+          <div style="font-size: 14px; font-weight: bold;">{{titulo}}</div>
+          <div class="{{classeNumero}}">{{numero}}</div>
+          <div style="font-size: 13px; color: #666666;">{{texto}}</div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Cadastros (produtos e estoque) -->
+  <template id="tpl-cadastros">
+    <div class="cad-barra-topo">
+      <div class="cad-abas">
+        <button type="button" class="btn-sub-cad {{abaNovo}}" onclick="mudarSubCadastros('novo-produto')">Novo Produto</button>
+        <button type="button" class="btn-sub-cad {{abaEstoque}}" onclick="mudarSubCadastros('estoque')">Estoque ({{qtd}})</button>
+      </div>
+      <div class="linha-flex">
+        <input id="busca-cadastros" type="text" class="campo" style="width: 240px;" placeholder="{{placeholder}}" oninput="filtrarNoCadastros(event)" onkeydown="if (event.key === 'Enter') filtrarNoCadastros(event)" />
+        {{{botaoUsuario}}}
+      </div>
+    </div>
+    <div>{{{conteudo}}}</div>
+  </template>
+
+  <template id="tpl-form-produto">
+    <div class="caixa">
+      <div class="cad-cabecalho">
+        <h2 style="font-size: 18px;">{{titulo}}</h2>
+        {{{botaoExcluir}}}
+      </div>
+      <form onsubmit="salvarProdutoFormulario(event)">
+        <div class="campo-grupo" style="margin-bottom: 18px;">
+          <label for="prod-nome">Nome do Produto</label>
+          <input id="prod-nome" type="text" class="campo" required placeholder="Ex: Tampa Móvel de Vidro" value="{{nome}}" />
+        </div>
+        <div class="grid-form-produto">
+          <div class="caixa-imagem-produto">
+            <strong style="font-size: 13px;">Imagens</strong>
+            <div class="preview-foto">
+              <img id="img-preview-prod" src="{{imagem}}" alt="Imagem do produto" onerror="this.onerror=null; this.src='{{{semFoto}}}'" style="max-width: 100%; max-height: 155px; object-fit: cover;" />
+            </div>
+            <input type="file" id="input-foto-prod" accept="image/*" class="oculto" onchange="carregarFotoProduto(event)" />
+            <button type="button" class="btn-cinza" style="width: 100%; font-size: 12px;" onclick="document.getElementById('input-foto-prod').click()">Selecionar Imagem</button>
+          </div>
+          <div>
+            <div class="grid-campos-3">
+              <div class="campo-grupo"><label for="prod-sku">SKU:</label><input id="prod-sku" type="text" class="campo" required placeholder="Código SKU" value="{{sku}}" /></div>
+              <div class="campo-grupo"><label for="prod-preco">Preço (R$):</label><input id="prod-preco" type="number" step="0.01" min="0" class="campo" required placeholder="0,00" value="{{preco}}" /></div>
+              <div class="campo-grupo"><label for="prod-estoque">Estoque (un.):</label><input id="prod-estoque" type="number" step="1" min="0" class="campo" required placeholder="0" value="{{estoque}}" /></div>
+            </div>
+            <div class="grid-campos-3" style="margin-top: 14px;">
+              <div class="campo-grupo"><label for="prod-local">Local no Estoque:</label><input id="prod-local" type="text" class="campo" placeholder="Ex: Matriz - A 01" value="{{local}}" /></div>
+              <div class="campo-grupo"><label for="prod-fornecedor">Fornecedor:</label><input id="prod-fornecedor" type="text" class="campo" placeholder="Nome do fornecedor" value="{{fornecedor}}" /></div>
+              <div class="campo-grupo"><label for="prod-categoria">Categoria:</label>{{{selectCategoria}}}</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-campos-2">
+          <div class="campo-grupo">
+            <label for="prod-breve">Breve descrição:</label>
+            <textarea id="prod-breve" class="campo" rows="6" placeholder="Resumo curto do produto...">{{breve}}</textarea>
+          </div>
+          <div class="campo-grupo">
+            <label for="prod-completa">Descrição do Produto:</label>
+            <textarea id="prod-completa" class="campo" rows="6" placeholder="Especificações técnicas e detalhes...">{{completa}}</textarea>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          {{{botaoCancelar}}}
+          <button type="submit" class="btn-azul">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  </template>
+
+  <template id="tpl-lista-produtos">
+    <div class="barra-titulo">
+      <div class="linha-flex">
+        <h2 style="font-size: 18px;">ESTOQUE DE PRODUTOS</h2>
+        <button type="button" class="{{classeFiltro}}" onclick="alternarFiltroBaixoEstoque()">{{textoFiltro}}</button>
+      </div>
+      <button type="button" class="btn-azul" onclick="mudarSubCadastros('novo-produto')">+ Novo Produto</button>
+    </div>
+    {{{lista}}}
+    <p id="cad-sem-resultado" class="msg-vazia oculto">Nenhum produto encontrado para a busca.</p>
+  </template>
+
+  <template id="tpl-card-produto">
+    <div class="card-produto-item item-filtravel-cad">
+      <div style="display: flex; gap: 14px; align-items: center; margin-bottom: 12px;">
+        <img src="{{imagem}}" alt="{{nome}}" onerror="this.onerror=null; this.src='{{{semFoto}}}'" style="width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--borda); flex-shrink: 0;" />
+        <div class="card-produto-dados" style="flex: 1; margin-bottom: 0;">
+          <div><div class="rotulo-pequeno">Produto:</div><div style="font-weight: 600;">{{nome}}</div></div>
+          <div><div class="rotulo-pequeno">SKU:</div><div>{{sku}}</div></div>
+          <div><div class="rotulo-pequeno">Preço:</div><div style="font-weight: 600; color: var(--azul-claro);">{{preco}}</div></div>
+        </div>
+      </div>
+      <div class="rotulo-pequeno" style="margin-bottom: 10px;">{{{detalhes}}}</div>
+      <div class="card-produto-rodape">
+        <span>Estoque real: <strong>{{estoque}} un.</strong> {{{badge}}}</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-borda-azul" onclick="editarProduto({{id}})">Editar</button>
+          <button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirProduto({{id}})">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Separação de pedidos -->
+  <template id="tpl-separacao">
+    <div class="barra-titulo" style="margin-bottom: 0;">
+      <h1>Separação de Pedidos</h1>
+      <div class="linha-flex">
+        <input id="busca-sep" type="text" class="campo" style="width: 240px;" placeholder="Pesquisar pedido ou item..." oninput="filtrarTabelaSeparacao()" />
+        {{{botaoUsuario}}}
+      </div>
+    </div>
+    <div class="grid-status-sep">{{{cartoes}}}</div>
+    {{{dica}}}
+    <div class="caixa">
+      {{{tabela}}}
+      <p id="sep-sem-resultado" class="msg-vazia oculto">Nenhum pedido encontrado para a busca.</p>
+    </div>
+  </template>
+
+  <template id="tpl-cartao-status">
+    <div class="card-status-sep {{classe}}" tabindex="0" role="button" aria-pressed="{{ativo}}" title="Clique para filtrar pedidos com status: {{status}}" onclick="filtrarPorStatusSep('{{status}}')">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--texto-suave); font-weight: 600;">{{status}}</span>
+        {{{filtroAtivo}}}
+      </div>
+      <div style="font-size: 26px; font-weight: bold; color: {{cor}};">{{qtd}}</div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Dados da nota (detalhe do pedido) -->
+  <template id="tpl-dados-nota">
+    <button type="button" class="btn-voltar" onclick="abrirTela('separacao')">&lt; Voltar</button>
+    <div class="caixa" style="margin-bottom: 16px;">
+      <div class="barra-titulo" style="margin-bottom: 12px;"><h2 style="font-size: 18px;">Dados da nota</h2>{{{status}}}</div>
+      <div class="grid-dados-nota">
+        <div><div class="rotulo-pequeno">Destinatário</div><strong>{{cliente}}</strong></div>
+        <div><div class="rotulo-pequeno">N° Pedido</div><strong>#{{numeroPedido}}</strong></div>
+        <div><div class="rotulo-pequeno">Número da nota</div><strong>{{numeroNota}}</strong></div>
+        <div><div class="rotulo-pequeno">Data de emissão</div><strong>{{dataEmissao}}</strong></div>
+        <div><div class="rotulo-pequeno">Transportadora</div><strong>{{transportadora}}</strong></div>
+        <div><div class="rotulo-pequeno">Volumes</div><strong>{{volumes}}</strong></div>
+      </div>
+    </div>
+    <div class="caixa">
+      <h3 class="titulo-caixa">Itens da nota</h3>
+      <div style="margin-bottom: 18px;">{{{tabela}}}</div>
+      <div class="linha-flex" style="justify-content: flex-end;">{{{acoes}}}</div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Vendas -->
+  <template id="tpl-vendas">
+    <div class="barra-titulo"><h1>Vendas</h1>{{{botaoUsuario}}}</div>
+    <div class="caixa" style="margin-bottom: 20px;">
+      <h2 class="titulo-caixa">Registrar Nova Venda</h2>
+      {{{aviso}}}
+      <form id="form-venda" onsubmit="registrarVenda(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; align-items: end;">
+        <div class="campo-grupo"><label for="venda-cliente">Cliente</label><input id="venda-cliente" class="campo" required placeholder="Nome do cliente" /></div>
+        <div class="campo-grupo"><label for="venda-produto">Produto cadastrado</label>{{{selectProduto}}}</div>
+        <div class="campo-grupo"><label for="venda-qtd">Quantidade</label><input id="venda-qtd" type="number" min="1" step="1" class="campo" value="1" required /></div>
+        <div class="campo-grupo"><label for="venda-transp">Transportadora</label><input id="venda-transp" class="campo" placeholder="Ex: Transportadora Rápida" /></div>
+        <button type="submit" class="btn-azul">Confirmar Venda</button>
+      </form>
+    </div>
+    <div class="caixa">
+      <h2 class="titulo-caixa">Pedidos de Venda</h2>
+      {{{tabela}}}
+    </div>
+  </template>
+
+  <!-- PÁGINA: Suporte -->
+  <template id="tpl-suporte">
+    <div class="barra-titulo"><h1>Suporte Técnico</h1>{{{botaoUsuario}}}</div>
+    <div class="caixa" style="margin-bottom: 20px;">
+      <h2 class="titulo-caixa">Abrir Chamado de Suporte</h2>
+      <form onsubmit="enviarChamadoSuporte(event)">
+        <div class="campo-grupo" style="margin-bottom: 10px;"><label for="sup-assunto">Assunto</label><input id="sup-assunto" class="campo" required placeholder="Descreva o assunto..." /></div>
+        <div class="campo-grupo" style="margin-bottom: 12px;"><label for="sup-msg">Mensagem</label><textarea id="sup-msg" class="campo" rows="3" required placeholder="Explique sua dúvida ou problema..."></textarea></div>
+        <button type="submit" class="btn-azul">Enviar Chamado</button>
+      </form>
+    </div>
+    <div class="caixa">
+      <h2 class="titulo-caixa">Chamados Registrados</h2>
+      {{{tabela}}}
+    </div>
+  </template>
+
+  <!-- PÁGINA: Configurações (perfil e tema) -->
+  <template id="tpl-configuracoes">
+    <div class="barra-titulo" style="margin-bottom: 18px;"><h1>Configurações</h1>{{{botaoUsuario}}}</div>
+    <div class="caixa" style="margin-bottom: 18px;">
+      <div class="linha-flex" style="gap: 14px;">
+        <strong>Tema: (Claro/Escuro)</strong>
+        <button type="button" class="{{classeClaro}}" onclick="mudarTema('claro')">Claro</button>
+        <button type="button" class="{{classeEscuro}}" onclick="mudarTema('escuro')">Escuro</button>
+      </div>
+    </div>
+    <div class="caixa" style="margin-bottom: 18px;">
+      <h2 class="titulo-caixa" style="margin-bottom: 14px;">Meu perfil:</h2>
+      <div class="linha-perfil"><div>E-mail: <strong>{{email}}</strong></div></div>
+      <div class="linha-perfil"><div>Nome: <strong>{{nome}}</strong></div><button type="button" class="btn-borda-azul" onclick="abrirModalAlterarPerfil('nome')">ALTERAR</button></div>
+      <div class="linha-perfil" style="border-bottom: none;"><div>Senha: <strong>********</strong></div><button type="button" class="btn-borda-azul" onclick="abrirModalAlterarPerfil('senha')">ALTERAR</button></div>
+    </div>
+    {{{blocoGerente}}}
+  </template>
+
+  <template id="tpl-bloco-gerente">
+    <div class="caixa">
+      <h2 class="titulo-caixa" style="margin-bottom: 14px;">Configurações avançadas (Apenas Gerente)</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; max-width: 320px;">
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('gerenciar-usuarios')">Gerenciar usuários</button>
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('historico-atividades')">Histórico de atividades</button>
+        <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirTela('gerenciar-categorias')">Gerenciar categorias/tags</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Gerenciar usuários -->
+  <template id="tpl-gerenciar-usuarios">
+    <button type="button" class="btn-voltar" onclick="abrirTela('configuracoes')">&lt; Voltar</button>
+    <div class="barra-titulo">
+      <h1>Gerenciar Usuários</h1>
+      <div class="linha-flex">
+        <button type="button" id="btn-excluir-usuario" class="btn-borda-vermelha" onclick="abrirModalExcluirUsuario()">EXCLUIR SELECIONADO</button>
+        <button type="button" class="btn-azul" onclick="abrirTela('adicionar-usuario')">+ ADICIONAR USUÁRIO</button>
+      </div>
+    </div>
+    <div class="caixa">
+      <p class="rotulo-pequeno" style="margin-bottom: 10px;">Apenas os e-mails cadastrados nesta lista possuem permissão para entrar no sistema.</p>
+      {{{tabela}}}
+    </div>
+  </template>
+
+  <!-- PÁGINA: Adicionar usuário -->
+  <template id="tpl-adicionar-usuario">
+    <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-usuarios')">&lt; Voltar</button>
+    <h1 class="titulo-pagina">Adicionar usuário</h1>
+    <div class="caixa" style="max-width: 520px;">
+      <form onsubmit="abrirModalConfirmarNovoUsuario(event)">
+        <div class="campo-grupo" style="margin-bottom: 12px;"><label for="novo-user-nome">Nome</label><input id="novo-user-nome" class="campo" required placeholder="Digite o nome" /></div>
+        <div class="campo-grupo" style="margin-bottom: 12px;"><label for="novo-user-email">E-mail</label><input id="novo-user-email" type="email" class="campo" required placeholder="Digite o E-mail" /></div>
+        <div class="campo-grupo" style="margin-bottom: 12px;"><label for="novo-user-tel">Telefone</label><input id="novo-user-tel" class="campo" placeholder="Digite o telefone" /></div>
+        <div class="campo-grupo" style="margin-bottom: 12px;">
+          <label for="novo-user-cargo">Cargo</label>
+          <select id="novo-user-cargo" class="campo">
+            <option value="Assistente">Assistente</option>
+            <option value="Vendedor">Vendedor</option>
+            <option value="Gerente">Gerente</option>
+          </select>
+        </div>
+        <div class="campo-grupo" style="margin-bottom: 12px;"><label for="novo-user-senha">Senha</label><input id="novo-user-senha" type="password" class="campo" required placeholder="Digite a senha" /></div>
+        <div class="campo-grupo" style="margin-bottom: 16px;"><label for="novo-user-confirma">Confirmar senha</label><input id="novo-user-confirma" type="password" class="campo" required placeholder="Confirme a senha" /></div>
+        <button type="submit" class="btn-borda-azul">ADICIONAR</button>
+      </form>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Gerenciar categorias -->
+  <template id="tpl-gerenciar-categorias">
+    <button type="button" class="btn-voltar" onclick="abrirTela('configuracoes')">&lt; Voltar</button>
+    <h1 class="titulo-pagina" style="margin-bottom: 14px;">Gerenciar categorias</h1>
+    <div class="linha-flex" style="margin-bottom: 16px;">
+      <button type="button" class="btn-borda-azul" onclick="abrirTela('adicionar-categoria')">ADICIONAR</button>
+      <button type="button" class="btn-borda-vermelha" onclick="abrirModalExcluirCategorias()">EXCLUIR</button>
+    </div>
+    <div class="caixa">
+      <div style="display: inline-flex; align-items: center; gap: 8px; color: #3399ff; font-weight: bold; font-size: 16px; margin-bottom: 12px;">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span>Categorias/Tags</span>
+      </div>
+      <p class="rotulo-pequeno" style="margin-bottom: 8px;">Marque as categorias que deseja excluir. As categorias aparecem no cadastro de produtos.</p>
+      <div>{{{itens}}}</div>
+    </div>
+  </template>
+
+  <!-- PÁGINA: Adicionar categoria -->
+  <template id="tpl-adicionar-categoria">
+    <button type="button" class="btn-voltar" onclick="abrirTela('gerenciar-categorias')">&lt; Voltar</button>
+    <h1 class="titulo-pagina">Adicionar categoria</h1>
+    <div class="caixa" style="max-width: 500px;">
+      <form onsubmit="abrirModalConfirmarCategorias(event)">
+        <p class="rotulo-pequeno" style="margin-bottom: 14px;">Preencha ao menos um campo. Deixe em branco os que não precisar.</p>
+        <div class="campo-grupo" style="margin-bottom: 14px;"><label for="nova-cat-1">Categoria 1</label><input id="nova-cat-1" class="campo" placeholder="Digite a categoria" /></div>
+        <div class="campo-grupo" style="margin-bottom: 14px;"><label for="nova-cat-2">Categoria 2</label><input id="nova-cat-2" class="campo" placeholder="Digite a categoria" /></div>
+        <div class="campo-grupo" style="margin-bottom: 18px;"><label for="nova-cat-3">Categoria 3</label><input id="nova-cat-3" class="campo" placeholder="Digite a categoria" /></div>
+        <button type="submit" class="btn-azul">Adicionar</button>
+      </form>
+    </div>
+  </template>
+
+  <!-- MODAIS: conteúdo das janelas de formulário -->
+  <template id="tpl-m-esqueceu">
+    <p style="margin-bottom: 10px; font-size: 13px; color: #cccccc;">Informe seu e-mail para receber o código de redefinição de senha:</p>
+    <input id="email-recuperacao" type="email" class="campo" placeholder="Digite seu email" value="{{email}}" />
+  </template>
+
+  <template id="tpl-m-redefinir">
+    <div class="aviso-simulacao-senha">
+      <div>Simulação de e-mail enviado para <strong>{{email}}</strong></div>
+      <div style="margin-top: 4px;">Seu código de recuperação: <strong style="color: #64b5f6; letter-spacing: 2px;">{{codigo}}</strong></div>
+    </div>
+    <div style="display: grid; gap: 10px;">
+      <div><label class="rotulo-modal" for="codigo-recuperacao">Código de verificação</label><input id="codigo-recuperacao" type="text" maxlength="6" inputmode="numeric" class="campo" placeholder="Digite o código de 6 dígitos" /></div>
+      <div><label class="rotulo-modal" for="nova-senha-recuperacao">Nova senha</label><input id="nova-senha-recuperacao" type="password" class="campo" placeholder="Digite a nova senha" /></div>
+      <div><label class="rotulo-modal" for="confirma-senha-recuperacao">Confirmar nova senha</label><input id="confirma-senha-recuperacao" type="password" class="campo" placeholder="Confirme a nova senha" /></div>
+    </div>
+  </template>
+
+  <template id="tpl-m-nome">
+    <label class="rotulo-modal" for="input-novo-nome" style="font-size: 13px; margin-bottom: 6px;">Novo nome:</label>
+    <input id="input-novo-nome" type="text" class="campo" value="{{nome}}" placeholder="Digite seu nome" />
+  </template>
+
+  <template id="tpl-m-senha">
+    <div style="display: grid; gap: 10px;">
+      <div><label class="rotulo-modal" for="senha-atual">Senha atual</label><input id="senha-atual" type="password" class="campo" placeholder="Digite a senha atual" /></div>
+      <div><label class="rotulo-modal" for="senha-nova">Nova senha</label><input id="senha-nova" type="password" class="campo" placeholder="Digite a nova senha" /></div>
+      <div><label class="rotulo-modal" for="senha-confirma">Confirmar nova senha</label><input id="senha-confirma" type="password" class="campo" placeholder="Confirme a nova senha" /></div>
+    </div>
+  </template>
+
+  <template id="tpl-m-volumes">
+    <label class="rotulo-modal" for="input-volumes-nota" style="font-size: 13px; margin-bottom: 6px;">Número de volumes</label>
+    <input id="input-volumes-nota" type="number" min="1" step="1" class="campo" placeholder="Informar volumes..." value="{{volumes}}" />
+  </template>
+
+  <template id="tpl-m-conta">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #444444; border-radius: 6px; background-color: #242424; margin-bottom: 14px;">
+      <div style="width: 42px; height: 42px; border-radius: 50%; background-color: rgba(26, 115, 232, 0.2); color: #64b5f6; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">{{{icone}}}</div>
+      <div style="min-width: 0;">
+        <div style="font-weight: 700; font-size: 15px;">{{nome}}</div>
+        <div style="font-size: 12px; color: #bbbbbb; word-break: break-all;">{{email}}</div>
+        <div style="font-size: 12px; color: #64b5f6; font-weight: 600; margin-top: 2px;">Cargo: {{cargo}}</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <button type="button" class="btn-cinza" style="text-align: left;" onclick="fecharModal(); abrirTela('configuracoes')">Meu Perfil e Configurações</button>
+      <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirModalAlterarPerfil('nome')">Alterar Meu Nome</button>
+      <button type="button" class="btn-cinza" style="text-align: left;" onclick="abrirModalAlterarPerfil('senha')">Alterar Minha Senha</button>
+      {{{itensGerente}}}
+    </div>
+  </template>
+
   <script src="script.js"></script>
 </body>
 </html>
